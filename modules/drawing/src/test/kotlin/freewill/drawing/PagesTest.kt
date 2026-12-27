@@ -1,0 +1,71 @@
+package freewill.drawing
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import freewill.contracts.Accent
+import freewill.contracts.Choices
+import freewill.contracts.Page
+import freewill.contracts.Theme
+import freewill.contracts.View
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Draws pages and keeps the pictures in build/pages to look at. Each kind of window has a class of its own, so that they run side by side. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+abstract class Pages {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-NOPICTURE" to Sample.view(Page.PHOTO, photo = false)))
+
+    protected fun pictures(views: List<Pair<String, View>>) {
+        var now by mutableStateOf(views.first().second)
+        rule.setContent { FreeWillScreen(now, Sample::photo) {} }
+        views.forEach { (name, view) -> now = view; keep(name) }
+    }
+
+    private fun keep(name: String) {
+        repeat(2) { rule.waitForIdle(); Thread.sleep(60) } // photos come from another thread
+        rule.waitForIdle()
+        rule.runOnUiThread {
+            val root = rule.activity.window.decorView
+            val picture = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(picture))
+            File("build/pages").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+}
+
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xhdpi")
+class PhoneTest : Pages() { @Test fun `every page`() = everyPage("phone") }
+
+@Config(sdk = [36], qualifiers = "w891dp-h411dp-land-xhdpi")
+class PhoneOnItsSideTest : Pages() { @Test fun `every page`() = everyPage("side") }
+
+@Config(sdk = [36], qualifiers = "w800dp-h1280dp-port-mdpi")
+class TabletTest : Pages() { @Test fun `every page`() = everyPage("tablet") }
+
+@Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class TabletOnItsSideTest : Pages() { @Test fun `every page`() = everyPage("wide") }
+
+@Config(sdk = [36], qualifiers = "w320dp-h568dp-port-xhdpi")
+class SmallPhoneWithLargeLettersTest : Pages() { @Test fun `every page`() { RuntimeEnvironment.setFontScale(1.5f); everyPage("small") } }
+
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xhdpi")
+class ThemesTest : Pages() {
+    @Test fun `every theme`() = pictures(
+        Theme.entries.flatMap { theme -> listOf(Page.PEOPLE, Page.PERSON, Page.LOOK).map { page -> "theme-$theme-$page" to Sample.view(page, Choices(theme = theme)) } } +
+            Accent.entries.map { "accent-$it" to Sample.view(Page.PEOPLE, Choices(accent = it, grid = true)) } + ("plain" to Sample.view(Page.PEOPLE, Choices(photos = false, byLast = true))),
+    )
+}

@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+
+    <!-- Which apps keep contacts here, for their names and to know whose entries can be changed. -->
+    <queries>
+        <intent><action android:name="android.accounts.AccountAuthenticator" /></intent>
+        <intent><action android:name="android.content.SyncAdapter" /></intent>
+    </queries>
+</manifest>
