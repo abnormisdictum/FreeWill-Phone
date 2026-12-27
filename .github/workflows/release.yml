@@ -1,0 +1,162 @@
+# Builds each version of the code once, as a signed release APK. There are no debug builds.
+#
+#   Pull request:  build ── sign            tests, lint and the signed APK, in one go
+#   Merge:         reuse ── release         takes the APK the pull request made, and builds nothing
+#
+# A merge publishes a GitHub Release when versionName in gradle.properties is new.
+# A merge only builds when no APK exists for exactly this code, for example because main changed in the meantime.
+# This file and .github/scripts are the same in FreeWill-Phone, FreeWill-Messenger and FreeWill-Calendar.
+name: Release
+
+on:
+  pull_request:
+    paths: &app ["**", "!.github/**", "!docs/**", "!*.md"]
+  push:
+    branches: [main]
+    paths: *app
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read # to find earlier APKs and the Gradle cache
+
+# A newer push to a pull request stops the older run. Merges never stop each other.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  # Looks for the APK that the pull request already made.
+  reuse:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read # to find the pull request that was merged
+    outputs:
+      apk: ${{ steps.find.outputs.apk }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: .github/scripts/wait-for-pull-request.sh
+      - id: find
+        run: echo "apk=$(.github/scripts/find-artifact.sh "$(.github/scripts/apk-name.sh)")" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: reuse
+    if: ${{ !cancelled() && needs.reuse.outputs.apk == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # What the next build starts from: Gradle, the libraries, earlier results, and Robolectric's Android.
+      # It is an artifact, because GitHub's own cache can't be shared between pull requests.
+      CACHE: gradle-cache.tar.zst
+      CACHED: .gradle/caches .gradle/wrapper .m2/repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Restore the Gradle cache
+        continue-on-error: true # without the cache, the build only takes longer
+        run: |
+          id=$(.github/scripts/find-artifact.sh "$CACHE")
+          if [ -n "$id" ]; then gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" | tar --zstd -x -C ~; fi
+      - name: Test, lint and build
+        # The run number is the version code, so a newer build always installs over an older one.
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          ./gradlew --no-daemon --build-cache test :app:lintRelease :app:assembleRelease -x :app:lintVitalRelease -PversionCode="$GITHUB_RUN_NUMBER"
+          mv app/build/outputs/apk/release/*.apk "$(.github/scripts/apk-name.sh)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: "*.apk"
+          compression-level: 0
+          retention-days: 7
+      - name: Pack the Gradle cache, if the build files changed
+        id: pack
+        env:
+          BUILD_FILES: ${{ hashFiles('gradle/**', '**/*.gradle.kts') }}
+        run: |
+          mkdir -p ~/.m2/repository
+          if [ "$(cat ~/.gradle/caches/build-files 2> /dev/null)" != "$BUILD_FILES" ]; then
+            echo "$BUILD_FILES" > ~/.gradle/caches/build-files
+            tar --zstd -c -C ~ $CACHED > "$CACHE"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.pack.outputs.changed
+        with:
+          path: ${{ env.CACHE }}
+          archive: false
+
+  # The only job that sees the signing key. It runs none of the project's code and no Gradle plugin.
+  # Pull requests from forks don't get the key, so they stop after the build.
+  sign:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' && !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      apk: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+      - name: Sign
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          # The launcher's certificate. It only trusts apps signed with its own key.
+          CERTIFICATE: 91296253c8e1e4d199cb0b6599f374c5808684ca105f7a962e457dcb05bc2057
+          JDK_JAVA_OPTIONS: --enable-native-access=ALL-UNNAMED # apksigner loads a library of its own
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the repository secrets KEYSTORE_BASE64 and KEYSTORE_PASSWORD, then run this job again."
+            exit 1
+          fi
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)/apksigner"
+          trap 'rm -f "$RUNNER_TEMP/key.jks"' EXIT
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/key.jks"
+          apk=$(ls *.apk)
+          "$apksigner" sign --v4-signing-enabled false --ks "$RUNNER_TEMP/key.jks" --ks-pass env:KEYSTORE_PASSWORD "$apk"
+          if ! "$apksigner" verify --print-certs "$apk" | grep "$CERTIFICATE"; then
+            echo "::error::This is not the launcher's signing key, so the launcher would not trust this app."
+            exit 1
+          fi
+          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+      # Not zipped, so that a phone can download and open it directly.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          path: ${{ steps.sign.outputs.apk }}
+          archive: false
+
+  release:
+    needs: [reuse, sign]
+    if: ${{ !cancelled() && github.event_name == 'push' && (needs.reuse.outputs.apk || needs.sign.outputs.apk) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # to publish the GitHub Release
+      actions: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      ARTIFACT: ${{ needs.reuse.outputs.apk || needs.sign.outputs.apk }}
+    steps:
+      - name: Publish, if this version is new
+        run: |
+          name=$(gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT" --jq .name)
+          apk="${name%-*}.apk" # without the fingerprint: FreeWill-Phone-0.1.0.apk
+          version=${name%-*}
+          version=${version#"${GH_REPO#*/}-"}
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "::notice::Version $version is already published. Raise versionName in gradle.properties to publish the next one."
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT/zip" > "$apk"
+          gh release create "v$version" "$apk" --target "$GITHUB_SHA" --title "v$version" --generate-notes
