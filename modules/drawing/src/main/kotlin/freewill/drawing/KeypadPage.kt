@@ -14,19 +14,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,72 +45,142 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import freewill.contracts.Call
 import freewill.contracts.Event
 import freewill.contracts.How
 import freewill.contracts.KEYS
 import freewill.contracts.PhoneEvent
-import freewill.contracts.Sim
 import freewill.contracts.View
+import java.text.Normalizer
 
-/** The keypad, with whom the number fits above it. */
+/** From top to bottom: whom the number fits, the number, the keys, and the button to call. The thumb is nearest to what is used most. */
 @Composable
-internal fun KeypadPage(view: View, drafts: Drafts, on: (Event) -> Unit) {
-    var typed by drafts.typed
-    var chosen by remember { mutableStateOf<Sim?>(null) }
-    val type = { new: String -> typed = new; on(PhoneEvent.Type(new)) }
-    val found: @Composable () -> Unit = { if (typed.isNotEmpty()) Found(typed, view, on) else if (!view.isPhoneApp) BecomePhoneApp(view, on) }
-    val keys: @Composable (Modifier) -> Unit = { modifier -> Keys(modifier, { if (view.isPhoneApp && it == '1' && typed.isEmpty()) on(PhoneEvent.CallVoicemail(chosen)) else type(typed + if (it == '0') '+' else it) }) { type(typed + it) } }
-    val below: @Composable () -> Unit = {
-        if (view.sims.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { view.sims.forEach { sim -> Option(sim.name, chosen == sim) { chosen = sim.takeIf { chosen != sim } } } }
-        // With nothing typed, the last number that was called comes back, as on every phone.
-        WordButton("Call", Modifier.fillMaxWidth(), icon = Icons.phone, tall = 64.dp) { if (typed.isEmpty()) type(view.past.firstOrNull { it.how == How.WENT }?.number.orEmpty()) else { on(PhoneEvent.Dial(typed, chosen)); type("") } }
+internal fun KeypadPage(view: View, drafts: Drafts, on: (Event) -> Unit) = when (LocalRoom.current) {
+    Room.LOW -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
+        val pad = Pad(view, drafts, on)
+        Column(Modifier.weight(1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) { Above(pad, Modifier.weight(1f)); NumberRow(pad) }
+        Column(Modifier.weight(1f).widthIn(max = 340.dp).fillMaxHeight(), Arrangement.spacedBy(8.dp)) { PadKeys(pad, Modifier.weight(1f)); CallRow(pad) }
     }
-    if (LocalRoom.current == Room.LOW) Row(Modifier.fillMaxSize(), Arrangement.spacedBy(20.dp)) {
-        Column(Modifier.weight(1.1f).fillMaxHeight(), Arrangement.spacedBy(8.dp)) {
-            Typed(typed, type)
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { found() }
-            below()
+    Room.WIDE -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(28.dp)) {
+        Box(Modifier.weight(1f)) { RecentPage(view, on) }
+        val colours = LocalPalette.current
+        Box(Modifier.width(430.dp).fillMaxHeight().clip(RoundedCornerShape(36.dp)).background(colours.card).padding(20.dp)) {
+            CompositionLocalProvider(LocalPalette provides colours.copy(card = colours.ground)) { Upright(Pad(view, drafts, on)) }
         }
-        keys(Modifier.weight(1f).fillMaxHeight())
-    } else BoxWithConstraints { val tall = (maxHeight - REST).coerceIn(200.dp, 300.dp); Column(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
-        Column(Modifier.weight(1f).widthIn(max = 480.dp), Arrangement.spacedBy(8.dp)) {
-            Typed(typed, type)
-            Column(Modifier.verticalScroll(rememberScrollState())) { found() }
-        }
-        Column(Modifier.widthIn(max = 480.dp), Arrangement.spacedBy(10.dp)) {
-            keys(Modifier.height(tall))
-            below()
-        }
-    } }
+    }
+    else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) { Upright(Pad(view, drafts, on)) }
 }
 
-/** What the number, one person whom it fits, and the buttons need beside the keys. */
-private val REST = 270.dp
+/** What the parts of the keypad share: what was [typed], the SIM for this call, and what they do. */
+private class Pad(val view: View, drafts: Drafts, private val on: (Event) -> Unit) {
+    var typed by drafts.typed
+        private set
 
-/** What was typed, as large as it fits, and a way to take the last key back. */
-@Composable
-private fun Typed(typed: String, type: (String) -> Unit) = Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { OneLine(typed, Type.huge, LocalPalette.current.ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
-    if (typed.isNotEmpty()) Box(Modifier.size(48.dp).clip(CircleShape).combinedClickable(role = Role.Button, onLongClickLabel = "Clear", onLongClick = { type("") }) { type(typed.dropLast(1)) }.semantics { contentDescription = "Take the last key back" }, contentAlignment = Alignment.Center) { Icon(Icons.erase, null, tint = LocalPalette.current.ink) }
+    /** The SIM chosen for this call alone; null as long as it is the usual one. */
+    var sim by drafts.sim
+
+    fun type(new: String) { typed = new; on(PhoneEvent.Type(new)) }
+
+    fun call(number: String) { on(PhoneEvent.Dial(number, sim)); sim = null; type("") }
+
+    /** With nothing typed, the last number that was called comes back, as on every phone. */
+    fun call() = if (typed.isEmpty()) type(view.past.firstOrNull { it.how == How.WENT }?.number.orEmpty()) else call(typed)
+
+    fun hold(key: Char) = if (view.isPhoneApp && key == '1' && typed.isEmpty()) { on(PhoneEvent.CallVoicemail(sim)); sim = null } else type(typed + if (key == '0') '+' else key)
+
+    fun send(event: Event) = on(event)
 }
 
-/** The people whom the number fits, or a way to keep it. */
 @Composable
-private fun Found(typed: String, view: View, on: (Event) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun Upright(pad: Pad) = BoxWithConstraints(Modifier.widthIn(max = 480.dp)) {
+    val tall = (maxHeight - REST).coerceIn(190.dp, 272.dp)
+    Column(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp)) {
+        Above(pad, Modifier.weight(1f))
+        NumberRow(pad)
+        PadKeys(pad, Modifier.height(tall))
+        CallRow(pad)
+    }
+}
+
+/** What one person whom the number fits, the number, and the button to call need beside the keys. */
+private val REST = 220.dp
+
+/** What is above the number. It begins at the bottom, nearest to the number, and more of it is further up. */
+@Composable
+private fun Above(pad: Pad, modifier: Modifier) = Box(modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+    val place = key(pad.typed) { rememberScrollState() }
+    Column(Modifier.fillMaxWidth().verticalScroll(place, reverseScrolling = true)) { if (pad.typed.isNotEmpty()) Found(pad) else if (!pad.view.isPhoneApp) BecomePhoneApp(pad.view, pad::send) }
+}
+
+/** What was typed, as large as it fits, and the SIM to call with. */
+@Composable
+private fun NumberRow(pad: Pad) = Row(Modifier.fillMaxWidth().heightIn(min = 66.dp).padding(start = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     val colours = LocalPalette.current
-    view.dialled.take(8).forEach { (person, number) ->
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(colours.card).clickable(onClickLabel = "Call") { on(PhoneEvent.Dial(number.value)) }.padding(start = 10.dp, top = 6.dp, bottom = 6.dp, end = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Box(Modifier.weight(1f)) {
+        if (pad.typed.isEmpty()) Text("Number or name", style = Type.body, color = colours.soft)
+        else OneLine(pad.typed, Type.title, colours.ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    }
+    if (pad.view.sims.size > 1) SimButton(pad.view, pad.sim, { pad.sim = it }) { pad.send(PhoneEvent.ChangeUsualSim) }
+}
+
+@Composable
+private fun PadKeys(pad: Pad, modifier: Modifier) = Keys(modifier, pad::hold) { pad.type(pad.typed + it) }
+
+/** The button to call, and once something is typed, one to take the last key back. */
+@Composable
+private fun CallRow(pad: Pad) = Row(Modifier.fillMaxWidth().height(62.dp), Arrangement.spacedBy(8.dp)) {
+    val colours = LocalPalette.current
+    WordButton("Call", Modifier.weight(1f).fillMaxHeight(), icon = Icons.phone) { pad.call() }
+    if (pad.typed.isNotEmpty()) Box(
+        Modifier.width(84.dp).fillMaxHeight().clip(ROUND).background(colours.card).combinedClickable(role = Role.Button, onLongClickLabel = "Clear", onLongClick = { pad.type("") }) { pad.type(pad.typed.dropLast(1)) }.semantics { contentDescription = "Take the last key back" },
+        contentAlignment = Alignment.Center,
+    ) { Icon(Icons.erase, null, tint = colours.ink) }
+}
+
+/** The people whom the number fits, the best of them last, or a way to keep the number. */
+@Composable
+private fun Found(pad: Pad) = Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    val (view, colours) = pad.view to LocalPalette.current
+    view.dialled.take(MOST).reversed().forEach { (person, number) ->
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(colours.card).clickable(onClickLabel = "Call") { pad.call(number.value) }.padding(start = 8.dp, top = 8.dp, bottom = 8.dp, end = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             if (view.choices.photos) Portrait(person, 46.dp, view.choices.shapeOf(person))
+            val inNumber = placeInNumber(pad.typed, number.value)
             Column(Modifier.weight(1f)) {
-                Text(person.name, style = Type.strong, color = colours.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${called(number)} ${number.value}", style = Type.small, color = colours.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(marked(person.name, if (inNumber == null) placeInName(pad.typed, person.name) else null, colours.accent), style = Type.strong, color = colours.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(marked("${called(number)} ${number.value}", inNumber?.let { (it.first + called(number).length + 1)..(it.last + called(number).length + 1) }, colours.accent), style = Type.small, color = colours.soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(Icons.phone, null, tint = colours.accent)
         }
     }
-    if (view.dialled.isEmpty() && typed.length > 2) WordButton("Add to contacts", Modifier.fillMaxWidth(), Weight.LINE, Icons.plus, 48.dp) { on(PhoneEvent.KeepNumber(typed)) }
+    if (view.dialled.isEmpty() && pad.typed.length > 2) WordButton("Add to contacts", Modifier.fillMaxWidth(), Weight.LINE, Icons.plus, 48.dp) { pad.send(PhoneEvent.KeepNumber(pad.typed)) }
 }
+
+private const val MOST = 20
+
+/** [text] with the part at [place] in the accent colour. */
+private fun marked(text: String, place: IntRange?, accent: Color) = buildAnnotatedString {
+    append(text)
+    if (place != null) addStyle(SpanStyle(color = accent, fontWeight = FontWeight(600)), place.first, place.last + 1)
+}
+
+/** Where the digits of [typed] are in [number], which may be written with spaces, or with a country code in place of the zero. */
+internal fun placeInNumber(typed: String, number: String): IntRange? {
+    val digits = typed.filter(Char::isDigit)
+    val places = number.indices.filter { number[it].isDigit() }
+    val written = places.map(number::get).joinToString("")
+    val (wanted, at) = listOf(digits, digits.trimStart('0')).filter { it.length >= 2 }.map { it to written.indexOf(it) }.find { it.second >= 0 } ?: return null
+    return places[at]..places[at + wanted.length - 1]
+}
+
+/** Which part of a word in [name] the keys of [typed] spell: 726 is "Sam". */
+internal fun placeInName(typed: String, name: String): IntRange? {
+    val digits = typed.filter(Char::isDigit)
+    val keys = name.map { letter -> KEYS.entries.find { plain(letter) in it.value }?.key ?: letter }.joinToString("")
+    val at = keys.indices.find { (it == 0 || !name[it - 1].isLetterOrDigit()) && keys.startsWith(digits, it) }
+    return if (at == null || digits.isEmpty()) null else at until at + digits.length
+}
+
+/** "á" is A. */
+private fun plain(letter: Char) = Normalizer.normalize("$letter", Normalizer.Form.NFD).first().uppercaseChar()
 
 /** The twelve keys over the room there is. [onHold] is for the two that mean something else when held: 1 and 0. */
 @Composable

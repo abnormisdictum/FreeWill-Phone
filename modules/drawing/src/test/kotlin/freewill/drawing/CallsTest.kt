@@ -22,9 +22,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isPopup
+import java.io.File
 
 /** What the pages for calls do when they are tapped. */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xhdpi")
 class CallsTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
@@ -40,9 +47,49 @@ class CallsTest {
         key("0").performTouchInput { longClick() }
         listOf("4", "4", "Hash", "2").forEach { key(it).performClick() }
         key("Take the last key back").performClick()
-        tap("Work")
+        key("Calls with Telenor SE").performClick()
+        key("Calls with airtel").assertExists()
         tap("Call")
-        assertEquals("+44#" to "Work", events.filterIsInstance<PhoneEvent.Dial>().single().let { it.number to it.sim?.name })
+        key("Calls with Telenor SE").assertExists() // for that call alone
+        assertEquals("+44#" to "airtel", events.filterIsInstance<PhoneEvent.Dial>().single().let { it.number to it.sim?.name })
+    }
+
+    @Test fun `someone found is called with the chosen SIM`() {
+        rule.setContent { FreeWillScreen(Sample.view(Page.KEYPAD), Sample::photo, events::add) }
+        key("Calls with Telenor SE").performClick()
+        tap("Ada Moreau")
+        assertEquals("airtel", events.filterIsInstance<PhoneEvent.Dial>().single().sim?.name)
+    }
+
+    @Test fun `without a change, or where Android asks, no SIM is named`() {
+        rule.setContent { FreeWillScreen(Sample.view(Page.KEYPAD).copy(usualSim = null), Sample::photo, events::add) }
+        listOf("Asks which SIM at each call", "Calls with airtel", "Calls with Telenor SE").forEach { key(it).performClick() }
+        key("Asks which SIM at each call").assertExists()
+        tap("Call")
+        assertEquals(null, events.filterIsInstance<PhoneEvent.Dial>().single().sim)
+    }
+
+    @Test fun `the SIMs can be seen, chosen, and changed in Android`() {
+        rule.setContent { FreeWillScreen(Sample.view(Page.KEYPAD), Sample::photo, events::add) }
+        key("Calls with Telenor SE").performTouchInput { longClick() }
+        File("build/pages").apply { mkdirs() }.resolve("sims.png").outputStream().use { rule.onNode(isPopup()).captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        tap("airtel")
+        key("Calls with airtel").performTouchInput { longClick() }
+        tap("Change the default")
+        assertEquals(PhoneEvent.ChangeUsualSim, events.last())
+    }
+
+    @Test fun `with one SIM there is nothing to choose`() {
+        rule.setContent { FreeWillScreen(Sample.view(Page.KEYPAD).copy(sims = Sample.SIMS.take(1), usualSim = null), Sample::photo, events::add) }
+        rule.onNodeWithContentDescription("Asks which SIM at each call").assertDoesNotExist()
+    }
+
+    @Test fun `what fits the keys is marked`() {
+        assertEquals("70 174 06", "070 174 06 21".substring(placeInNumber("7017406", "070 174 06 21")!!))
+        assertEquals("70 174", "+46 70 174 06 21".substring(placeInNumber("070174", "+46 70 174 06 21")!!))
+        assertEquals("Sam", "Dr Sam Okafor".substring(placeInName("726", "Dr Sam Okafor")!!))
+        assertEquals("Tomá", "Tomás Rey".substring(placeInName("8662", "Tomás Rey")!!))
+        assertEquals(null, placeInName("999", "Sam"))
     }
 
     @Test fun `a call that rings can be answered`() {

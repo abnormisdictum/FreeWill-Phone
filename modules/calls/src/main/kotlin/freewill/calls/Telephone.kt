@@ -32,6 +32,18 @@ class Telephone(private val context: Context) {
         emptyList()
     }
 
+    /** The SIM that the person set in Android for calls; null when Android asks every time. */
+    @SuppressLint("MissingPermission")
+    fun usualSim(): Sim? = try {
+        telecom.getDefaultOutgoingPhoneAccount(PhoneAccount.SCHEME_TEL)?.let { simOf(it, telecom) }
+    } catch (_: SecurityException) {
+        null
+    }
+
+    /** Android's page to change that. An app can't change it itself. */
+    val simPage get() = Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS)
+    val hasSimPage get() = context.packageManager.resolveActivity(simPage, 0) != null
+
     fun call(number: String, sim: Sim? = null) = place(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), sim)
     fun callVoicemail(sim: Sim?) = place(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), sim)
 

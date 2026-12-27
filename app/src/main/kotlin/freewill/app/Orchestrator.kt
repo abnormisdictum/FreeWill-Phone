@@ -183,6 +183,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun look() = when (view.value.page) {
         Page.DEEDS -> modules.diary.use { diary -> view.update { it.copy(deeds = diary.read()) } }
         Page.RECENT -> phone.read()
+        Page.KEYPAD -> { phone.look(); phone.read() }
         Page.UNDO -> modules.undo.use { undo -> view.update { it.copy(undos = undo.all()) } }
         Page.DOUBLES -> modules.finding.use { finding -> view.update { it.copy(doubles = finding.doubles(contacts(), it.contacts!!.people.filterNot(it.contacts!!::onlyInApps))) } }
         else -> Unit
