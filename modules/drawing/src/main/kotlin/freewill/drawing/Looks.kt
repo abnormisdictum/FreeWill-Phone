@@ -23,6 +23,9 @@ internal data class Palette(val ground: Color, val card: Color, val ink: Color, 
 
 internal val LocalPalette = compositionLocalOf { palette(Theme.LIGHT, Accent.GREEN) }
 
+/** For what went wrong, such as a missed call. */
+internal val Palette.wrong get() = if (dark) Color(0xFFFFB3AB) else Color(0xFF8F1D1D)
+
 /** The palette for what the person chose, on a phone that is dark now or not. */
 internal fun palette(theme: Theme, accent: Accent, phoneIsDark: Boolean, context: Context): Palette = when {
     theme == Theme.PHONE -> palette(if (phoneIsDark) Theme.DARK else Theme.LIGHT, accent)

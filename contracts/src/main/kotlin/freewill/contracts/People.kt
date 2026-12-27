@@ -68,6 +68,11 @@ data class Contacts(
     fun own(entry: Entry) = account(entry.place)?.own == true
     fun find(entry: Long) = people.find { it.has(entry) }
 
+    private val byNumber by lazy { people.flatMap { person -> person.numbers.map { endOf(it.value) to person } }.filter { it.first.isNotEmpty() }.reversed().toMap() }
+
+    /** Whose [number] it is, as when they call. */
+    fun who(number: String): Person? = byNumber[endOf(number)]?.takeIf { person -> person.numbers.any { same(Kind.NUMBER, it.value, number) } }
+
     /** Whether only an app such as WhatsApp has [person], and none of the own accounts. */
     fun onlyInApps(person: Person) = person.entries.none { account(it.place)?.own == true }
 

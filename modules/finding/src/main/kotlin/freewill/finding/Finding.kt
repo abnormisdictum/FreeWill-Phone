@@ -4,6 +4,8 @@ import freewill.contracts.Choices
 import freewill.contracts.Contacts
 import freewill.contracts.Filter
 import freewill.contracts.Kind
+import freewill.contracts.Dialled
+import freewill.contracts.KEYS
 import freewill.contracts.Match
 import freewill.contracts.Person
 import freewill.contracts.same
@@ -60,6 +62,19 @@ class Finding {
         val best = ranked.minOfOrNull { it.first }
         return ranked.filter { it.first == best }.map { it.second }
     }
+
+    /** Whom [typed] on a keypad can mean: their number has it in it, or a word of their name is spelled by those keys. */
+    fun dialled(typed: String, people: List<Person>): List<Dialled> {
+        val digits = typed.filter(Char::isDigit)
+        if (digits.length < 2) return emptyList()
+        val national = digits.trimStart('0').ifEmpty { digits } // the zero falls away behind a country code
+        val byNumber = people.flatMap { person -> person.numbers.filter { national in it.value.filter(Char::isDigit) }.map { Dialled(person, it) } }
+        val byName = people.filter { person -> simple(person.name).split(' ').any { keys(it).startsWith(digits) } }.flatMap { person -> person.numbers.map { Dialled(person, it) } }
+        return (byNumber + byName).distinct()
+    }
+
+    /** The keys that spell [word]: "sam" is 726. */
+    private fun keys(word: String) = word.map { letter -> KEYS.entries.find { letter.uppercaseChar() in it.value }?.key ?: letter }.joinToString("")
 
     /** Pairs of cards that may be the same person: they share a number or an address, or one name has the other in it. */
     fun doubles(contacts: Contacts, people: List<Person>): List<Match> {

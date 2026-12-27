@@ -21,8 +21,7 @@ import freewill.contracts.View
 internal fun PersonMenu(person: Person, view: View, open: Boolean, onClose: () -> Unit, on: (Event) -> Unit) {
     var moving by remember { mutableStateOf(false) }
     val own = person.entries.filter { view.contacts?.own(it) == true }
-    DropdownMenu(open, onClose, containerColor = LocalPalette.current.card) {
-        val item = @Composable { name: String, icon: ImageVector, onClick: () -> Unit -> Item(name, icon) { onClose(); onClick() } }
+    Menu(open, onClose) { item ->
         if (view.canCall && person.numbers.isNotEmpty()) item("Call", Icons.phone) { on(Event.Call(person)) }
         if (view.canText && person.numbers.isNotEmpty()) item("Text", Icons.text) { on(Event.Text(person)) }
         item("Edit", Icons.pencil) { on(Event.Change(person)) }
@@ -34,6 +33,12 @@ internal fun PersonMenu(person: Person, view: View, open: Boolean, onClose: () -
         if (own.isNotEmpty()) item("Delete", Icons.bin) { on(Event.Delete(person)) }
     }
     if (moving) MoveDialog(person, own, view, { moving = false }) { entry, to -> moving = false; on(Event.Move(person, entry, to.place)) }
+}
+
+/** A menu where someone was held. [content] is handed what draws one line of it; tapping a line closes the menu. */
+@Composable
+internal fun Menu(open: Boolean, onClose: () -> Unit, content: @Composable (@Composable (String, ImageVector, () -> Unit) -> Unit) -> Unit) = DropdownMenu(open, onClose, containerColor = LocalPalette.current.card) {
+    content { name, icon, onClick -> Item(name, icon) { onClose(); onClick() } }
 }
 
 @Composable

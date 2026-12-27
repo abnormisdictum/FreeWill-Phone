@@ -55,6 +55,8 @@ import freewill.contracts.Form
 import freewill.contracts.Framing
 import freewill.contracts.Notice
 import freewill.contracts.Page
+import freewill.contracts.PhoneEvent
+import freewill.contracts.nameOf
 import freewill.contracts.View
 import kotlinx.coroutines.delay
 
@@ -85,12 +87,12 @@ internal fun roomFor(width: Dp, height: Dp): Room = when {
 internal val LocalRoom = compositionLocalOf { Room.NARROW }
 
 /** What is being written or moved right now. It lives above the layouts, so turning the phone loses none of it. */
-internal class Drafts(val form: MutableState<Form?>, val framing: MutableState<Framing>, val search: MutableState<String?>)
+internal class Drafts(val form: MutableState<Form?>, val framing: MutableState<Framing>, val search: MutableState<String?>, val typed: MutableState<String>)
 
 /** Draws [view], and nothing it isn't given; what the person does on it goes to [on]. */
 @Composable
 fun FreeWillScreen(view: View, photos: (String, Int) -> Bitmap?, on: (Event) -> Unit) = Themed(view, photos) {
-    val drafts = Drafts(remember(view.form) { mutableStateOf(view.form) }, remember(view.picture) { mutableStateOf(Framing()) }, remember { mutableStateOf(null) })
+    val drafts = Drafts(remember(view.form) { mutableStateOf(view.form) }, remember(view.picture) { mutableStateOf(Framing()) }, remember { mutableStateOf(null) }, remember(view.given) { mutableStateOf(view.given?.number.orEmpty()) })
     PageOnScreen(view, drafts, on)
     view.which?.let { WhichNumberDialog(it, on) }
     view.notice?.let { NoticeBar(it, on) }
@@ -126,6 +128,9 @@ private fun PageOnScreen(view: View, drafts: Drafts, on: (Event) -> Unit) {
             Page.WELCOME -> WelcomePage(on)
             Page.FAVOURITES -> Framed(view, on) { FavouritesPage(view, on) }
             Page.PEOPLE, Page.PERSON -> Framed(view, on) { if (twoPanes) PeopleAndPerson(view, drafts, on) else PeoplePage(view, drafts, on) }
+            Page.RECENT -> Framed(view, on) { RecentPage(view, on) }
+            Page.KEYPAD -> Framed(view, on) { KeypadPage(view, drafts, on) }
+            Page.VOICEMAIL -> VoicemailPage(view, on)
             Page.SOURCES -> SourcesPage(view, on)
             Page.JOIN, Page.ADD_TO, Page.PHOTO_FOR -> ChoosePage(view, drafts, on)
             Page.SAME -> SamePage(view, on)
@@ -149,6 +154,7 @@ private fun Framed(view: View, on: (Event) -> Unit, page: @Composable () -> Unit
     val room = LocalRoom.current
     if (room == Room.NARROW || room == Room.MIDDLE) Column(Modifier.fillMaxSize().padding(horizontal = if (room == Room.NARROW) 24.dp else 32.dp)) {
         Broken(view, on)
+        BackToCall(view, on)
         Box(Modifier.weight(1f).padding(top = 8.dp)) { page() }
         Row(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 14.dp).widthIn(max = 480.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(LocalPalette.current.card).padding(6.dp), Arrangement.spacedBy(4.dp)) { Parts(view, on, Modifier.weight(1f)) }
     } else Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (room == Room.LOW) 8.dp else 24.dp), Arrangement.spacedBy(24.dp)) {
@@ -157,14 +163,16 @@ private fun Framed(view: View, on: (Event) -> Unit, page: @Composable () -> Unit
             Box(Modifier.weight(1f))
             LauncherRing { on(Event.Go(Page.LAUNCHER)) }
         }
-        Column(Modifier.weight(1f)) { Broken(view, on); page() }
+        Column(Modifier.weight(1f)) { Broken(view, on); BackToCall(view, on); page() }
     }
 }
 
 @Composable
 private fun Parts(view: View, on: (Event) -> Unit, modifier: Modifier) {
     PartButton("Favourites", Icons.star, view.page == Page.FAVOURITES, modifier) { on(Event.Go(Page.FAVOURITES)) }
-    PartButton("People", Icons.person, view.page != Page.FAVOURITES, modifier) { on(Event.Go(Page.PEOPLE)) }
+    if (view.canCall || view.canBePhoneApp) PartButton("Recent", Icons.clock, view.page == Page.RECENT, modifier) { on(Event.Go(Page.RECENT)) }
+    PartButton("People", Icons.person, view.page == Page.PEOPLE || view.page == Page.PERSON, modifier) { on(Event.Go(Page.PEOPLE)) }
+    if (view.canCall || view.canBePhoneApp) PartButton("Keypad", Icons.keypad, view.page == Page.KEYPAD, modifier) { on(Event.Go(Page.KEYPAD)) }
 }
 
 @Composable
@@ -175,6 +183,13 @@ private fun PartButton(name: String, icon: ImageVector, here: Boolean, modifier:
         Icon(icon, null, Modifier.size(22.dp), tint = front)
         OneLine(name, Type.heading, front)
     }
+}
+
+/** The call that goes on behind this page, and the way back to it. */
+@Composable
+private fun BackToCall(view: View, on: (Event) -> Unit) {
+    val call = view.calls.first ?: return
+    WordButton("Back to the call with ${nameOf(call, view.contacts)}", Modifier.fillMaxWidth().padding(vertical = 4.dp), icon = Icons.phone, tall = 48.dp) { on(PhoneEvent.ShowCall) }
 }
 
 /** The modules that stopped working, and a way to start them again. The rest of the app goes on. */

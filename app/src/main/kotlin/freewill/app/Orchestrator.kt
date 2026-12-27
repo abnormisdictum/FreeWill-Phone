@@ -9,7 +9,9 @@ import freewill.contracts.Form
 import freewill.contracts.Match
 import freewill.contracts.Notice
 import freewill.contracts.Page
+import freewill.contracts.Given
 import freewill.contracts.Person
+import freewill.contracts.PhoneEvent
 import freewill.contracts.Place
 import freewill.contracts.Problem
 import freewill.contracts.View
@@ -33,6 +35,7 @@ import kotlinx.coroutines.launch
 class Orchestrator(private val context: Context, private val modules: Modules, private val changer: Changer, private val view: MutableStateFlow<View>, private val screens: Screens) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val pictures = PictureKeeper(modules, view, screens)
+    private val phone = PhoneDesk(modules, view, screens, ::callsChanged)
 
     private val updates = UpdateKeeper(modules, view, ::choose)
 
@@ -45,20 +48,34 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     /** Starts what has work to do from the beginning. Each on its own: one that fails doesn't stop the others. */
     fun start() {
         run { modules.choices().let { kept -> view.update { it.copy(choices = kept) }; openDoor(kept) } }
-        run { modules.links.use { links -> view.update { it.copy(canCall = links.canCall, canText = links.canText, davx5 = links.hasDavx5) } } }
+        run { modules.links.use { links -> view.update { it.copy(canText = links.canText, davx5 = links.hasDavx5) } } }
         run { modules.photos.use { it.tidy() } }
     }
 
     /** The app came to the front. Android may have been told something else about it meanwhile. */
-    fun shown() { run { begin(screens.mayUseContacts) } }
+    fun shown() {
+        run { phone.look() }
+        run(::seeContacts)
+    }
 
     /** Looks for a newer version of this app, if it is time to. */
     fun lookForUpdate() { run { updates.lookWhenDue() } }
 
     /** Shows the contacts as soon as they may be read, or the way to allow that. */
-    private fun begin(allowed: Boolean) {
+    private fun seeContacts() {
+        val allowed = screens.mayUseContacts
         view.update { it.copy(allowed = allowed, trail = if (allowed) it.trail - Page.WELCOME else listOf(Page.WELCOME)).let { now -> if (now.trail.isEmpty()) now.copy(trail = listOf(Page.PEOPLE)) else now } }
-        if (allowed && !watching) { read(); modules.contacts.use { it.watch(::readSoon) }; watching = true }
+        if (allowed) begin()
+    }
+
+    /** Someone calls, perhaps while the app has no screen: now it has to know who that is. */
+    fun called() = run { if (screens.mayUseContacts) begin() }
+
+    private fun begin() {
+        if (watching) return
+        read()
+        modules.contacts.use { it.watch(::readSoon) }
+        watching = true
     }
 
     /** What another app wants to have shown or written down here. */
@@ -69,15 +86,20 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Wish.Change -> { openEntry(modules.contacts.use { it.entryAt(wish.where) }); view.value.current?.let { change(it, wish.extra) } }
             is Wish.Add -> new(wish.form)
             is Wish.AddTo -> view.update { it.copy(extra = wish.form, trail = listOf(Page.PEOPLE, Page.ADD_TO)) }
+            is Wish.Dial -> { go(Page.KEYPAD); view.update { it.copy(given = Given(wish.number)) }; phone.type(wish.number) }
+            Wish.Recent -> go(Page.RECENT)
             is Wish.Photo -> pictures.receive(wish.where.toString())
         }
     }
 
+    private fun callsChanged() { run { phone.read() } }
+
     fun on(event: Event) = run {
         when (event) {
+            is PhoneEvent -> { phone.on(event); if (event == PhoneEvent.BecomePhoneApp) { seeContacts(); look() } }
             is Event.Go -> go(event.page)
             Event.Back -> back()
-            Event.Allow -> { screens.allowContacts(); begin(screens.mayUseContacts) }
+            Event.Allow -> { screens.allowContacts(); seeContacts() }
             is Event.Show -> { view.update { it.copy(filter = event.filter) }; arrange() }
             is Event.Search -> { view.update { it.copy(query = event.query) }; arrange() }
             is Event.Open -> open(event.person)
@@ -122,6 +144,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     // Where the person is.
 
     private fun go(page: Page) {
+        if (view.value.page == Page.RECENT && page != Page.RECENT) phone.seen()
         view.update { it.at(if (page in TOP) listOf(page) else it.trail - page + page) }
         look()
     }
@@ -138,6 +161,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     /** Fetches what the page on the screen shows besides the contacts. */
     private fun look() = when (view.value.page) {
         Page.DEEDS -> modules.diary.use { diary -> view.update { it.copy(deeds = diary.read()) } }
+        Page.RECENT -> phone.read()
         Page.UNDO -> modules.undo.use { undo -> view.update { it.copy(undos = undo.all()) } }
         Page.DOUBLES -> modules.finding.use { finding -> view.update { it.copy(doubles = finding.doubles(contacts(), it.contacts!!.people.filterNot(it.contacts!!::onlyInApps))) } }
         else -> Unit
@@ -202,7 +226,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun reach(person: Person, number: String?, text: Boolean) {
         val chosen = number ?: person.numbers.let { all -> all.find { it.main } ?: all.singleOrNull() }?.value
         when {
-            chosen != null -> modules.links.use { if (text) it.text(person.name, chosen) else it.call(chosen) }
+            chosen != null && !text -> phone.call(chosen)
+            chosen != null -> modules.links.use { it.text(person.name, chosen) }
             person.numbers.isEmpty() -> throw Problem("There is no number for ${person.name}.")
             else -> view.update { it.copy(which = WhichNumber(person, text)) }
         }
@@ -288,7 +313,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     private companion object {
-        val TOP = setOf(Page.FAVOURITES, Page.PEOPLE)
+        val TOP = setOf(Page.FAVOURITES, Page.RECENT, Page.PEOPLE, Page.KEYPAD)
         const val CALM_MS = 400L
     }
 }

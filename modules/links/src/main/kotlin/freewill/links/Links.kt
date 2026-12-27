@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
+import android.telecom.TelecomManager
 import freewill.contracts.Detail
 import freewill.contracts.Kind
 import freewill.contracts.Person
@@ -15,11 +16,13 @@ import freewill.contracts.Reach
 
 /** Opens other apps for what this one doesn't do itself. The person sees each of them and goes on there. */
 class Links(private val context: Context) {
-    val canCall get() = isThere(dial("1"))
+    /** Whether there is another app that calls, for as long as this one isn't the phone app. */
+    val canCall get() = phoneApp() != null
     val canText get() = isThere(text("1"))
     val hasDavx5 get() = davx5() != null
 
-    fun call(number: String) = open(dial(number), "There is no phone app here.")
+    fun call(number: String) = open(dial(number).setPackage(phoneApp()), "There is no phone app here.")
+    fun show(screen: Intent) = open(screen, "Android has no such page here.")
     fun text(person: String, number: String) = open(text(number), "There is no app for messages here, to text $person.")
 
     /** Opens [detail] in the app for its kind. */
@@ -41,6 +44,7 @@ class Links(private val context: Context) {
 
     fun openDavx5() = open(davx5() ?: throw Problem("DAVx5 isn't on this phone."), "DAVx5 isn't on this phone.")
 
+    private fun phoneApp(): String? = context.getSystemService(TelecomManager::class.java)?.defaultDialerPackage?.takeIf { it != context.packageName }
     private fun davx5(): Intent? = context.packageManager.getLaunchIntentForPackage("at.bitfire.davdroid")
     private fun dial(number: String) = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
     private fun text(number: String) = Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null))

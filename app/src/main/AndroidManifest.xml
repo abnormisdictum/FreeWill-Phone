@@ -4,8 +4,7 @@
 
     <!-- The internet permission is in modules/github, the only module that may use the network, and only for updates of this app. -->
 
-    <!-- Tablets and other devices without a phone or a camera can have it too. -->
-    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Devices without a camera can have it too. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
@@ -56,6 +55,24 @@
                 <data android:mimeType="vnd.android.cursor.item/contact" />
                 <data android:mimeType="vnd.android.cursor.item/raw_contact" />
             </intent-filter>
+            <!-- With these, and the service in the calls module, Android offers FreeWill Phone as the phone app. -->
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <action android:name="android.intent.action.CALL_BUTTON" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/calls" />
+            </intent-filter>
             <!-- Another app shares a picture for someone here. The person says for whom, and saves it, or doesn't. -->
             <intent-filter android:label="@string/photo_for">
                 <action android:name="android.intent.action.SEND" />
@@ -64,6 +81,16 @@
                 <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
+
+        <!-- The call itself, also over a locked screen. Only this app opens it. -->
+        <activity
+            android:name=".CallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density" />
 
         <!-- Another app asks for one person, number, email or postal address, and gets the one that is tapped. -->
         <activity

@@ -63,6 +63,15 @@ class FindingTest {
         assertEquals(listOf(2L, 1L, 4L, 3L), favourites(2, 99, 1))
     }
 
+    @Test fun `finds whom the keypad means, by number or by the letters on the keys`() {
+        fun dialled(typed: String) = finding.dialled(typed, contacts.people).map { it.person.id }
+        assertEquals(listOf(1L), dialled("07700"))
+        assertEquals(listOf(1L), dialled("07700900112"))
+        assertEquals(listOf(1L, 2L), dialled("726"))
+        assertEquals(emptyList<Long>(), dialled("7"))
+        assertEquals(emptyList<Long>(), dialled("99999"))
+    }
+
     @Test fun `searches while someone is typing`() {
         assertEquals(listOf(1L, 2L), shown(query = "sa fro"))
         assertEquals(listOf(1L), shown(query = "9001"))
