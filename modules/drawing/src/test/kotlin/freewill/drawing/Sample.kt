@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import freewill.contracts.*
+import java.time.LocalDate
+import java.time.ZoneId
 
 /** The people of the mockups, to draw every page with. */
 internal object Sample {
@@ -43,12 +45,33 @@ internal object Sample {
 
     private const val NOON = 1_798_373_000_000
 
+    private val SIMS = listOf(Sim("1", "Personal"), Sim("2", "Work"))
+
+    /** Calls of today and yesterday, whenever this runs. */
+    private fun past(): List<Past> {
+        val noon = LocalDate.now().atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val (mobile, other) = "+44 7700 900112" to "+44 7700 900102"
+        return listOf(
+            Past(1, mobile, noon, 0, How.MISSED, true), Past(2, mobile, noon - 500_000, 0, How.MISSED, true), Past(3, other, noon - 900_000, 1440, How.CAME), Past(4, "+44 20 7946 0999", noon - 2_000_000, 0, How.MISSED),
+            Past(5, "", noon - 3_000_000, 0, How.DECLINED), Past(6, mobile, noon - 86_400_000, 360, How.WENT), Past(7, other, noon - 87_000_000, 0, How.WENT), Past(8, other, noon - 87_100_000, 0, How.WENT),
+        )
+    }
+
+    /** A call with Sam at each [stage], or with someone unknown. */
+    fun call(stage: Stage, known: Boolean = true, second: Boolean = false) = view(Page.PEOPLE).copy(
+        calls = Calls(
+            listOfNotNull(Call("1", if (known) "+44 7700 900112" else "+44 20 7946 0999", stage, sim = "Personal SIM", since = if (stage == Stage.TALKING) System.currentTimeMillis() - 252_000 else 0, canHold = true, canText = true, canJoin = second), if (second) Call("2", "+44 7700 900102", Stage.HELD) else null),
+            route = Route.SPEAKER, routes = listOf(Route.EAR, Route.SPEAKER), sims = SIMS,
+        ),
+    )
+
     /** Everything there is to see, with [page] on the screen. */
     fun view(page: Page, choices: Choices = Choices(), photo: Boolean = true) = View(
         trail = listOf(Page.PEOPLE, page).distinct(), contacts = contacts, choices = choices, shown = people, letters = people.map { it.name.take(1) }, favourites = people.filter { it.favourite }, person = 10L,
         match = Match(10, 140), doubles = listOf(Match(10, 140)), picture = if (photo) "photo:1" else "", davx5 = true,
         form = Form(10, "Sam Frostberg", sam.details.take(5), "Brother", setOf("Close family")),
         deeds = listOf(Deed(NOON, "Looked for “Sam”", "Found 2 people"), Deed(NOON + 60_000, "Change Sam Frostberg", "Off, so it didn’t")),
+        isPhoneApp = true, canBePhoneApp = true, sims = SIMS, voicemail = setOf(SIMS.first()), past = past(), given = Given("770090"), dialled = people.take(2).map { Dialled(it, it.numbers.first()) },
         undos = listOf(Undo("a", NOON, "Sam Frostberg’s number", Undoing.Remove(listOf(10)))),
     )
 

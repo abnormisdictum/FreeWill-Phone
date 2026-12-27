@@ -29,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -123,7 +122,7 @@ private val ORDER = listOf(Kind.NUMBER, Kind.EMAIL, Kind.ADDRESS, Kind.BIRTHDAY,
 private fun DetailRow(detail: Detail, person: Person, view: View, on: (Event) -> Unit) {
     val colours = LocalPalette.current
     val makeMain = { on(Event.MakeMain(detail)) }.takeIf { detail.kind == Kind.NUMBER && !detail.main && person.numbers.size > 1 }
-    val large = LocalDensity.current.fontScale > 1.2f // then the number needs the whole line
+    val large = largeLetters // then the number needs the whole line
     val mark = @Composable { if (detail.main) Text("Main", Modifier.clip(ROUND).background(colours.tint).padding(horizontal = 12.dp, vertical = 5.dp), style = Type.heading, color = colours.ink) }
     Column(if (makeMain != null) Modifier.combinedClickable(onLongClickLabel = "Make this the main number", onLongClick = makeMain) {} else Modifier) {
         Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 6.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {

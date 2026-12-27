@@ -1,0 +1,76 @@
+package freewill.drawing
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import freewill.contracts.Act
+import freewill.contracts.Event
+import freewill.contracts.How
+import freewill.contracts.Page
+import freewill.contracts.Past
+import freewill.contracts.PhoneEvent
+import freewill.contracts.Stage
+import freewill.contracts.View
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** What the pages for calls do when they are tapped. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xhdpi")
+class CallsTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val events = mutableListOf<Event>()
+    private val acts = mutableListOf<Act>()
+
+    private fun call(view: View) = rule.setContent { CallScreen(view, Sample::photo, acts::add, events::add) {} }
+    private fun tap(text: String) = rule.onNodeWithText(text).performClick()
+    private fun key(name: String) = rule.onNodeWithContentDescription(name)
+
+    @Test fun `the keypad writes a number and calls it`() {
+        rule.setContent { FreeWillScreen(Sample.view(Page.KEYPAD).copy(given = null, dialled = emptyList()), Sample::photo, events::add) }
+        key("0").performTouchInput { longClick() }
+        listOf("4", "4", "Hash", "2").forEach { key(it).performClick() }
+        key("Take the last key back").performClick()
+        tap("Work")
+        tap("Call")
+        assertEquals("+44#" to "Work", events.filterIsInstance<PhoneEvent.Dial>().single().let { it.number to it.sim?.name })
+    }
+
+    @Test fun `a call that rings can be answered`() {
+        call(Sample.call(Stage.RINGING))
+        tap("Answer")
+        assertEquals(listOf<Act>(Act.Answer("1")), acts)
+    }
+
+    @Test fun `or declined with a text`() {
+        call(Sample.call(Stage.RINGING))
+        tap("Can’t talk")
+        assertEquals(listOf<Act>(Act.Decline("1", "Can’t talk")), acts)
+    }
+
+    @Test fun `in a call the keys, the sound and hanging up work`() {
+        call(Sample.call(Stage.TALKING))
+        tap("Mute")
+        tap("Speaker")
+        tap("Keypad")
+        key("5").performClick()
+        tap("Hang up")
+        assertEquals(listOf(Act.Mute(true), Act.Through(freewill.contracts.Route.EAR), Act.Tone("1", '5'), Act.HangUp("1")), acts)
+    }
+
+    @Test fun `equal calls after each other are one line`() {
+        val runs = runsOf(listOf(Past(1, "1", 9_000_000, 0, How.MISSED), Past(2, "1", 8_000_000, 0, How.MISSED), Past(3, "1", 7_000_000, 5, How.CAME), Past(4, "2", 6_000_000, 5, How.CAME)))
+        assertEquals(listOf(2, 1, 1), runs.map { it.size })
+        assertTrue(missed(runs.first()).startsWith("Missed twice, "))
+        assertEquals(listOf("0:05", "4:12", "1:00:01"), listOf(5L, 252L, 3601L).map(::clock))
+    }
+}

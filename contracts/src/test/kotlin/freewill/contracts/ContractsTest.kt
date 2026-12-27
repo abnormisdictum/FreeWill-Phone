@@ -48,6 +48,22 @@ class ContractsTest {
         assertEquals(before, before.followed(mapOf(7L to 8L)))
     }
 
+    @Test fun `knows who calls, and what to call them`() {
+        val sam = Person(1, "k", "Sam", details = listOf(Detail(Kind.NUMBER, "07700 900112"), Detail(Kind.NUMBER, "112")))
+        val contacts = Contacts(listOf(sam))
+        assertEquals(sam, contacts.who("+447700900112"))
+        assertNull(contacts.who("+447700900113"))
+        assertNull(contacts.who(""))
+        assertEquals("Sam", nameOf(Call("1", "+447700900112", Stage.RINGING), contacts))
+        assertEquals("+4420", nameOf(Call("1", "+4420", Stage.RINGING), null))
+        assertEquals("Number withheld", nameOf(Call("1", "", Stage.RINGING), contacts))
+    }
+
+    @Test fun `shows the call that rings before the one that goes on`() {
+        val calls = Calls(listOf(Call("1", "1", Stage.TALKING), Call("2", "2", Stage.RINGING)))
+        assertEquals("2" to "1", calls.first?.id to calls.second?.id)
+    }
+
     @Test fun `a picture always fills its window`() {
         assertEquals(Framing(zoom = 1f, x = .5f, y = 0f), Framing(zoom = 1f, x = 9f, y = 9f).kept(200, 100))
         assertEquals(Framing(zoom = 1f, x = 0f, y = .5f, turns = 1), Framing(zoom = 1f, x = 9f, y = 9f, turns = 1).kept(200, 100))

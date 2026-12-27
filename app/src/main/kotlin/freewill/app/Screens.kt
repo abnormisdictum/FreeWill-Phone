@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.net.Uri
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
@@ -28,7 +30,19 @@ class Screens(private val context: Context) {
     suspend fun allowContacts() {
         ask(RequestMultiplePermissions(), NEEDED) ?: return
         val screen = open ?: return
-        if (!mayUseContacts && NEEDED.none(screen::shouldShowRequestPermissionRationale)) screen.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+        if (!mayUseContacts && NEEDED.none(screen::shouldShowRequestPermissionRationale)) screen.startActivity(appInfo())
+    }
+
+    /** Android's own page about this app. */
+    fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+
+    /** The screen of the call that is going on. */
+    fun call() = Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** Has Android ask whether this should be the phone app, and then for what goes with it. */
+    suspend fun becomePhoneApp(question: Intent) {
+        ask(StartActivityForResult(), question)
+        if (Build.VERSION.SDK_INT >= 33) ask(RequestMultiplePermissions(), arrayOf(Manifest.permission.POST_NOTIFICATIONS))
     }
 
     /** The picture that the person picks, or takes with the camera into [place]; null when they don't. */

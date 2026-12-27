@@ -11,6 +11,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import freewill.contracts.Accent
 import freewill.contracts.Choices
 import freewill.contracts.Page
+import freewill.contracts.Stage
 import freewill.contracts.Theme
 import freewill.contracts.View
 import org.junit.Rule
@@ -34,11 +35,13 @@ import freewill.contracts.Update
 abstract class Pages {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-NOPICTURE" to Sample.view(Page.PHOTO, photo = false)))
+    protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-NOPICTURE" to Sample.view(Page.PHOTO, photo = false)) + ("$room-NOPHONE" to Sample.view(Page.KEYPAD).copy(isPhoneApp = false, refused = true, given = null)) + calls(room))
+
+    private fun calls(room: String) = Stage.entries.map { "$room-CALL-$it" to Sample.call(it) } + ("$room-CALL-UNKNOWN" to Sample.call(Stage.RINGING, known = false)) + ("$room-CALL-TWO" to Sample.call(Stage.TALKING, second = true))
 
     protected fun pictures(views: List<Pair<String, View>>) {
         var now by mutableStateOf(views.first().second)
-        rule.setContent { FreeWillScreen(now, Sample::photo) {} }
+        rule.setContent { if (now.calls.first == null) FreeWillScreen(now, Sample::photo) {} else CallScreen(now, Sample::photo, {}, {}, {}) }
         views.forEach { (name, view) -> now = view; keep(name) }
     }
 

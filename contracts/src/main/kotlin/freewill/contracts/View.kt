@@ -1,6 +1,6 @@
 package freewill.contracts
 
-enum class Page { WELCOME, FAVOURITES, PEOPLE, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO }
+enum class Page { WELCOME, FAVOURITES, RECENT, PEOPLE, KEYPAD, VOICEMAIL, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO }
 
 /** Whom the list shows: everyone, those in one account, or those in one group. */
 sealed interface Filter {
@@ -66,6 +66,21 @@ data class View(
     val deeds: List<Deed> = emptyList(),
     val undos: List<Undo> = emptyList(),
     val notice: Notice? = null,
+    /** Whether this is the phone app that the person chose in Android, and whether it can be. */
+    val isPhoneApp: Boolean = false,
+    val canBePhoneApp: Boolean = false,
+    /** Whether it was asked for and didn't become it. Android then may need to be told more. */
+    val refused: Boolean = false,
+    val sims: List<Sim> = emptyList(),
+    /** The SIMs for which voicemail waits. */
+    val voicemail: Set<Sim> = emptySet(),
+    val calls: Calls = Calls(),
+    /** The calls that were, the last one first. */
+    val past: List<Past> = emptyList(),
+    /** What another app wants to have on the keypad. */
+    val given: Given? = null,
+    /** Whom the number on the keypad fits. */
+    val dialled: List<Dialled> = emptyList(),
     val canCall: Boolean = true,
     val canText: Boolean = true,
     val davx5: Boolean = false,
@@ -126,4 +141,23 @@ sealed interface Event {
     /** Not now: also stops one that is on its way. */
     data object LeaveUpdate : Event
     data class TryAgain(val module: String) : Event
+}
+
+/** What the person does about calls, outside of a call itself. */
+sealed interface PhoneEvent : Event {
+    /** Asks Android to make this the phone app. */
+    data object BecomePhoneApp : PhoneEvent
+    /** Android's page about this app. */
+    data object ShowAppInfo : PhoneEvent
+    data class Type(val typed: String) : PhoneEvent
+    data class Dial(val number: String, val sim: Sim? = null) : PhoneEvent
+    data class CallVoicemail(val sim: Sim?) : PhoneEvent
+    data class Write(val number: String) : PhoneEvent
+    /** Puts a number on a card, a new one or someone's. */
+    data class KeepNumber(val number: String) : PhoneEvent
+    data class Forget(val calls: List<Past>) : PhoneEvent
+    data object ForgetAll : PhoneEvent
+    data object ShowBlocked : PhoneEvent
+    /** Goes back to the call that is going on. */
+    data object ShowCall : PhoneEvent
 }

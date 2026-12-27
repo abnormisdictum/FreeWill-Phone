@@ -3,6 +3,9 @@ package freewill.app
 import android.app.Application
 import android.graphics.Bitmap
 import freewill.contracts.Answerer
+import freewill.contracts.Act
+import freewill.contracts.CallListener
+import freewill.contracts.Calls
 import freewill.contracts.Choices
 import freewill.contracts.Problem
 import freewill.contracts.View
@@ -10,13 +13,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Holds what lives as long as the app does, so that turning the phone or leaving the screen loses nothing. */
-class PhoneApp : Application(), Answerer {
+class PhoneApp : Application(), Answerer, CallListener {
     val view = MutableStateFlow(View())
     val screens by lazy { Screens(this) }
     val modules: Modules by lazy { Modules(this, view) { tool, values -> desk.run(tool, values) } }
     private val changer by lazy { Changer(modules) { numbers -> keep(modules.choices().followed(numbers)) } }
     private val desk = LauncherDesk({ modules }, { changer }) { choices -> view.update { it.copy(choices = choices) } }
     val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens).also(Orchestrator::start) }
+
+    private val calls by lazy { CallDesk(this, modules, view).also { orchestrator } }
+    override fun onCalls(calls: Calls) = this.calls.show(calls)
+    override fun act(act: Act) = calls.act(act)
 
     private fun keep(choices: Choices) {
         modules.settings.use { it.write(choices) }

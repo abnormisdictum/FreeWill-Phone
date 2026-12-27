@@ -1,6 +1,6 @@
 # FreeWill Phone
 
-An app for your contacts, made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. Calls will join it later. Until then it opens your phone and messages apps for them.
+Your phone and contacts app, made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. Messages open in your messages app.
 
 Nothing leaves your phone through it. It uses the internet for one thing only, and only if you turn that on: to look on GitHub for a new version of itself. It shows and changes the contacts that Android keeps, so whatever syncs them, such as DAVx5, goes on as before.
 
@@ -12,6 +12,7 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 - **One card for each person**, also when several accounts and apps know them. Small print can say where each detail came from. Join and split cards as you like: every account keeps its own entry.
 - **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
 - **Photos** from the gallery, the camera, a picture shared from another app, or what another app or account already has for them: move, zoom, turn, mirror, and five shapes.
+- **Calls**, once you make it your phone app: a keypad that finds people by number or by the letters on the keys, recent calls, a screen for whoever calls with ready answers by text, and one for the call with mute, speaker, hold, a second call and joining both. Each SIM can be chosen. Voicemail stays with your phone company; the app only calls it.
 - **Undo** for 30 days, whoever made the change.
 - **Updates** when you want them: it looks as often as you choose, from every 15 minutes to every 5 days, and you install a new version with a tap or leave it for a day. Android only takes an update signed with the same key.
 - Six themes and eight accent colours, on phones and tablets, upright and sideways.
@@ -21,6 +22,10 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
+
+## Making it your phone app
+
+Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android first says that this is restricted, as it does for every app that didn't come from a store. Then open Android's app info for FreeWill Phone, tap the three dots at the top, choose *Allow restricted settings*, and try again. Android itself keeps handling emergency calls.
 
 ## The code
 
@@ -33,6 +38,9 @@ The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol
 | `editing` | Turns a card into a form, and the form into changes |
 | `photos` | Loads pictures and cuts photos out of them |
 | `drawing` | Draws every page |
+| `calls` | Makes calls, and passes on what is done in them |
+| `log` | Reads the list of calls and takes lines out |
+| `alerts` | Shows Android's notification of a call |
 | `links` | Opens other apps |
 | `undo` | Keeps how to take changes back |
 | `settings` | Keeps your choices |

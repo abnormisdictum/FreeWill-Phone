@@ -38,6 +38,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -148,9 +149,12 @@ internal fun TellRow(title: String, about: String = "", onClick: (() -> Unit)? =
 @Composable internal fun Heading(text: String) = Text(text, Modifier.semantics { heading() }, style = Type.heading, color = LocalPalette.current.soft)
 @Composable internal fun Title(text: String, modifier: Modifier = Modifier, huge: Boolean = false) = if (huge) OneLine(text, Type.huge, LocalPalette.current.ink, modifier.semantics { heading() }) else Text(text, modifier.semantics { heading() }, style = Type.title, color = LocalPalette.current.ink)
 
+/** Whether the person set the phone to large letters, so that some things need a line of their own. */
+internal val largeLetters @Composable get() = LocalDensity.current.fontScale > 1.2f
+
 /** Words that stay on one line: where large letters leave no room, they become smaller instead of breaking. */
 @Composable
-internal fun OneLine(text: String, style: TextStyle, colour: Color, modifier: Modifier = Modifier) = Text(text, modifier, style = style, color = colour, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = style.fontSize))
+internal fun OneLine(text: String, style: TextStyle, colour: Color, modifier: Modifier = Modifier) = Text(text, modifier, style = style, color = colour, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = style.fontSize))
 
 /** A part of a page under a small [heading]. */
 @Composable

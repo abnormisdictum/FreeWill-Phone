@@ -1,6 +1,11 @@
 package freewill.app
 
 import android.content.Context
+import android.content.Intent
+import freewill.alerts.CallAlert
+import freewill.calls.Telephone
+import freewill.calls.Voicemail
+import freewill.log.CallLogBook
 import freewill.contacts.PhoneContacts
 import freewill.contracts.Outcome
 import freewill.contracts.Tool
@@ -33,6 +38,10 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val photos = slot("Photos") { Photos(context) }
     val settings = slot("Settings") { SettingsHandler(context) }
     val links = slot("Other apps") { Links(context) }
+    val telephone = slot("Calls") { Telephone(context) }
+    val voicemail = slot("Voicemail") { Voicemail(context) }
+    val log = slot("Recent calls") { CallLogBook(context) }
+    val alert = slot("Notifications") { CallAlert(context, Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     val undo = slot("Undo") { UndoStore(File(context.filesDir, "undo")) }
     val diary = slot("What the launcher did") { Diary(File(context.filesDir, "deeds.txt")) }
     val security = slot("Security") { Security(context) }

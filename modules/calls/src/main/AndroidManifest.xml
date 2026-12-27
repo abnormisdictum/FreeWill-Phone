@@ -1,0 +1,19 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Tablets and other devices without a phone can have the app too. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- To know the SIMs, and whether voicemail waits. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- To switch the screen off at the ear. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <application>
+        <!-- Android starts this for every call while FreeWill Phone is the phone app. Nobody else can. -->
+        <service
+            android:name=".CallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data android:name="android.telecom.IN_CALL_SERVICE_UI" android:value="true" />
+            <intent-filter><action android:name="android.telecom.InCallService" /></intent-filter>
+        </service>
+    </application>
+</manifest>
