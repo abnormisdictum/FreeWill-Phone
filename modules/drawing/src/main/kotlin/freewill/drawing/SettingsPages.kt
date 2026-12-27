@@ -89,6 +89,8 @@ internal fun AccountsPage(view: View, on: (Event) -> Unit) {
             apps.forEach { TellRow(it.label, "On ${people(it).let { count -> if (count == 1) "1 card" else "$count cards" }}") {} }
             SwitchRow("Show people who are only in these apps", "Such as someone from a WhatsApp group", choices.onlyInApps) { on(Event.Choose(choices.copy(onlyInApps = it))) }
         }
+        val away = contacts.people.count(choices::isAway)
+        if (away > 0) TellRow("Hidden people", if (away == 1) "1 person" else "$away people", { on(Event.Go(Page.HIDDEN)) })
         Small("What you hide here is hidden in People and Favourites alike.")
     }, {
         Part("Groups, across all accounts") {
@@ -99,6 +101,19 @@ internal fun AccountsPage(view: View, on: (Event) -> Unit) {
         if (view.davx5) WordButton("Open DAVx5", Modifier.fillMaxWidth(), Weight.SOFT, Icons.sync) { on(Event.OpenDavx5) }
     })
 }
+
+/** The people who were hidden one by one, each with a way back into the lists. */
+@Composable
+internal fun HiddenPage(view: View, on: (Event) -> Unit) = SubPage("Hidden people", "Accounts and groups", { on(Event.Back) }, {
+    val people = view.contacts?.people.orEmpty().filter(view.choices::isAway)
+    if (people.isEmpty()) Small("Nobody is hidden. Hold someone in the list to hide them.")
+    people.forEach { person ->
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            PersonLine(person, view, Modifier.weight(1f)) { on(Event.Open(person)) }
+            WordButton("Show", weight = Weight.SOFT, tall = 48.dp) { on(Event.Hide(person, false)) }
+        }
+    }
+})
 
 @Composable
 private fun NewGroup(on: (Event) -> Unit) {

@@ -1,6 +1,7 @@
 package freewill.app
 
 import freewill.contracts.Choices
+import freewill.contracts.Entry
 import freewill.contracts.Event
 import freewill.contracts.Form
 import freewill.contracts.Page
@@ -14,7 +15,24 @@ import kotlinx.coroutines.flow.update
 class PictureKeeper(private val modules: Modules, private val view: MutableStateFlow<View>, private val screens: Screens) {
 
     /** Opens the page for the photo of the person on the screen, or of the new one in [form]. */
-    fun start(form: Form?) = view.update { it.copy(form = form ?: it.form, picture = if (form == null) it.current?.photo.orEmpty() else form.photo, trail = it.trail - Page.PHOTO + Page.PHOTO) }
+    fun start(form: Form?) {
+        val person = view.value.current.takeIf { form == null }
+        val pictured = if (person == null) emptyList() else modules.contacts.use { it.pictured(person.entries) }
+        view.update { it.copy(form = form ?: it.form, pictured = pictured, picture = if (form == null) it.current?.photo.orEmpty() else form.photo, trail = it.trail - Page.PHOTO + Page.PHOTO) }
+    }
+
+    /** Takes the photo that [entry] has already, such as from another app. */
+    fun take(entry: Entry) {
+        val photo = modules.contacts.use { it.pictureOf(entry) }
+        val held = modules.photos.use { it.hold(photo) }
+        view.update { it.copy(picture = held) }
+    }
+
+    /** Another app sent the picture at [from]. The person says whose it is. */
+    fun receive(from: String) {
+        val held = modules.photos.use { it.bring(from) }
+        view.update { it.copy(sent = held, trail = listOf(Page.PEOPLE, Page.PHOTO_FOR)) }
+    }
 
     suspend fun pick(camera: Boolean) {
         val picked = screens.picture(if (camera) modules.photos.use { it.placeForCamera() } else null) ?: return

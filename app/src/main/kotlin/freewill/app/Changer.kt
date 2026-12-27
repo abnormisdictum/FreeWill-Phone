@@ -11,8 +11,11 @@ import freewill.contracts.Place
 import freewill.contracts.Problem
 import freewill.contracts.Undoing
 
-/** Changes contacts, and keeps how to take each change back. The person's own changes and the launcher's go the same way. */
-class Changer(private val modules: Modules) {
+/**
+ * Changes contacts, and keeps how to take each change back. The person's own changes and the launcher's go the same way.
+ * [renumbered] hears when entries get new numbers, so that what the person chose for them stays with them.
+ */
+class Changer(private val modules: Modules, private val renumbered: (Map<Long, Long>) -> Unit = {}) {
 
     /** The number of a new entry, and the name under which it can be undone. */
     class Added(val entry: Long, val undo: String)
@@ -38,6 +41,22 @@ class Changer(private val modules: Modules) {
         return keep("Deleted ${person.name}", Undoing.PutBack(kept))
     }
 
+    /** Moves [entry] of [person] to another account: written there first, and only then deleted here. */
+    fun move(person: Person, entry: Entry, to: Place, contacts: Contacts): String {
+        val beside = person.entries.map(Entry::id) - entry.id
+        val apart = contacts.apart.mapNotNull { (one, other) -> if (one == entry.id) other else if (other == entry.id) one else null }
+        val new = modules.contacts.use { it.copy(entry, to) }
+        val kept = modules.contacts.use { it.delete(listOf(entry)) }.single()
+        settle(entry.id, new, beside, apart)
+        return keep("Moved ${person.name}", Undoing.Return(new, kept, beside))
+    }
+
+    /** Gives the entry that was [old] and is now [new] the same card and the same choices again. */
+    private fun settle(old: Long, new: Long, beside: List<Long>, apart: List<Long> = emptyList()) {
+        renumbered(mapOf(old to new))
+        modules.contacts.use { all -> all.bind(beside.map { it to new }, true); all.bind(apart.map { it to new }, false) }
+    }
+
     fun join(one: Person, other: Person): String = bind("Joined ${one.name} and ${other.name}", between(one.entries, other.entries), true)
     fun keepApart(one: Person, other: Person): String = bind("Kept ${one.name} and ${other.name} apart", between(one.entries, other.entries), false)
     fun splitOff(entry: Entry, person: Person): String = bind("Split ${person.name}", between(listOf(entry), person.entries - entry), false)
@@ -60,6 +79,7 @@ class Changer(private val modules: Modules) {
         when (val how = undo.how) {
             is Undoing.Remove -> modules.contacts.use { it.remove(how.entries) }
             is Undoing.PutBack -> putBack(how)
+            is Undoing.Return -> giveBack(how)
             is Undoing.Change -> modules.contacts.use { it.edit(how.edits) }
             is Undoing.Bind -> modules.contacts.use { it.bind(how.pairs, how.together) }
         }
@@ -70,7 +90,14 @@ class Changer(private val modules: Modules) {
     /** Entries that were on one card come back on one card. */
     private fun putBack(how: Undoing.PutBack) {
         val entries = modules.contacts.use { it.putBack(how.entries) }
+        renumbered(how.entries.map { it.entry }.zip(entries).toMap())
         modules.contacts.use { it.bind(entries.drop(1).map { other -> entries.first() to other }, true) }
+    }
+
+    private fun giveBack(how: Undoing.Return) {
+        val entry = modules.contacts.use { it.putBack(listOf(how.kept)) }.single()
+        modules.contacts.use { it.remove(listOf(how.added)) }
+        settle(how.added, entry, how.beside)
     }
 
     private fun between(some: List<Entry>, others: List<Entry>) = some.flatMap { one -> others.map { one.id to it.id } }

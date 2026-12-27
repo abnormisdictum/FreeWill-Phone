@@ -55,6 +55,14 @@ class FindingTest {
         assertEquals(listOf(1L), shown(filter = Filter.Group("Climbing")))
     }
 
+    @Test fun `shows nobody who was hidden, and favourites in their own order`() {
+        assertEquals(listOf(4L, 3L, 2L, 5L), shown(Choices(away = setOf(1L))))
+        val all = contacts.copy(people = contacts.people.map { it.copy(favourite = it.id != 5L) })
+        fun favourites(vararg order: Long) = finding.favourites(all, Choices(order = order.toList())).map { it.id }
+        assertEquals(listOf(4L, 3L, 1L, 2L), favourites())
+        assertEquals(listOf(2L, 1L, 4L, 3L), favourites(2, 99, 1))
+    }
+
     @Test fun `searches while someone is typing`() {
         assertEquals(listOf(1L, 2L), shown(query = "sa fro"))
         assertEquals(listOf(1L), shown(query = "9001"))

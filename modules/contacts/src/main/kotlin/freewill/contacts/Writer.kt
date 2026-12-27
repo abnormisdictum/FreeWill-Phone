@@ -114,9 +114,27 @@ internal class Writer(private val context: Context, private val groups: () -> Li
     /** Puts an entry with these [rows] into [place], and gives its new number. */
     fun putBack(place: Place, starred: Boolean, rows: List<ContentValues>): Long {
         val entry = add(place)
+        try {
+            fill(entry, starred, rows)
+        } catch (failure: Throwable) {
+            delete(listOf(entry)) // rather no entry than half of one
+            throw failure
+        }
+        return entry
+    }
+
+    private fun fill(entry: Long, starred: Boolean, rows: List<ContentValues>) {
         run(rows.map { ContentProviderOperation.newInsert(Data.CONTENT_URI).withValues(it).withValue(Data.RAW_CONTACT_ID, entry).build() } +
             ContentProviderOperation.newUpdate(ContentUris.withAppendedId(RawContacts.CONTENT_URI, entry)).withValue(RawContacts.STARRED, if (starred) 1 else 0).build())
-        return entry
+    }
+
+    /** [rows] for an entry in [place], which has groups of its own: those with the same names, made where it has none. */
+    fun inGroupsOf(place: Place, rows: List<ContentValues>): List<ContentValues> {
+        val names = groups().associate { it.id to it.name }
+        return rows.mapNotNull { row ->
+            if (row.getAsString(Data.MIMETYPE) != MARKS[Kind.GROUP]) row
+            else names[row.getAsLong(Data.DATA1)]?.let { name -> ContentValues(row).apply { put(Data.DATA1, groupIn(place, name) ?: newGroup(place, name)) } }
+        }
     }
 
     /** The answer of each of [operations]: where the new thing is, if it made one. */

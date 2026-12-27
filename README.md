@@ -6,11 +6,12 @@ It has no internet permission, so nothing leaves your phone through it. It shows
 
 ## What it does
 
-- **Favourites** as large photos, with buttons to call and to text.
+- **Favourites** as large photos, with buttons to call and to text. Hold one and carry it to change the order.
+- **Hold someone** for a menu: call, text, edit, share, join, move to another account, hide, delete.
 - **People** as a list or a grid, by first or last name, with letters to slide along.
 - **One card for each person**, also when several accounts and apps know them. Small print can say where each detail came from. Join and split cards as you like: every account keeps its own entry.
 - **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
-- **Photos** from the gallery or the camera: move, zoom, turn, mirror, and five shapes.
+- **Photos** from the gallery, the camera, a picture shared from another app, or what another app or account already has for them: move, zoom, turn, mirror, and five shapes.
 - **Undo** for 30 days, whoever made the change.
 - Six themes and eight accent colours, on phones and tablets, upright and sideways.
 

@@ -3,6 +3,7 @@ package freewill.app
 import android.app.Application
 import android.graphics.Bitmap
 import freewill.contracts.Answerer
+import freewill.contracts.Choices
 import freewill.contracts.Problem
 import freewill.contracts.View
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,9 +14,14 @@ class PhoneApp : Application(), Answerer {
     val view = MutableStateFlow(View())
     val screens by lazy { Screens(this) }
     val modules: Modules by lazy { Modules(this, view) { tool, values -> desk.run(tool, values) } }
-    private val changer by lazy { Changer(modules) }
+    private val changer by lazy { Changer(modules) { numbers -> keep(modules.choices().followed(numbers)) } }
     private val desk = LauncherDesk({ modules }, { changer }) { choices -> view.update { it.copy(choices = choices) } }
     val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens).also(Orchestrator::start) }
+
+    private fun keep(choices: Choices) {
+        modules.settings.use { it.write(choices) }
+        view.update { it.copy(choices = choices) }
+    }
 
     /** The picture at [from] for the screen; none when the module for photos has a fault. */
     fun photo(from: String, side: Int): Bitmap? = try {

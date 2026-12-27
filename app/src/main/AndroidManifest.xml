@@ -56,6 +56,13 @@
                 <data android:mimeType="vnd.android.cursor.item/contact" />
                 <data android:mimeType="vnd.android.cursor.item/raw_contact" />
             </intent-filter>
+            <!-- Another app shares a picture for someone here. The person says for whom, and saves it, or doesn't. -->
+            <intent-filter android:label="@string/photo_for">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.ATTACH_DATA" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
         </activity>
 
         <!-- Another app asks for one person, number, email or postal address, and gets the one that is tapped. -->

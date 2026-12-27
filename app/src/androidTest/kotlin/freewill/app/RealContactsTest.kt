@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds.Phone
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.CommonDataKinds.StructuredName
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.RawContacts
@@ -117,6 +118,35 @@ class RealContactsTest {
         assertTrue(after.favourite)
         assertNotNull(modules.photos.use { it.load(after.photo, 100) })
         assertThrows(Problem::class.java) { changer.takeBack(undo) }
+    }
+
+    @Test fun movesToAnotherAccountAndBack() {
+        val other = Place("com.example.sync", "Work")
+        val entry = changer.add(whole, here).entry
+        modules.contacts.use { it.picture(entry, jpeg()) }
+        val its = fromWhatsApp("Sam Frostberg", "+447700900112")
+        if (read().people.size > 1) changer.join(find(entry), find(its))
+        val numbers = mutableListOf<Map<Long, Long>>()
+        val mover = Changer(modules, numbers::add)
+        val before = find(entry)
+        val undo = mover.move(before, before.entries.first { it.id == entry }, other, read())
+        val after = read().people.single()
+        assertEquals(before.told(), after.told())
+        assertEquals(setOf(other.name, whatsapp.name), after.entries.map { it.place.name }.toSet())
+        assertTrue(after.photo.isNotEmpty())
+        mover.takeBack(undo)
+        val back = read().people.single()
+        assertEquals(before.told(), back.told())
+        assertEquals(setOf(here.name, whatsapp.name), back.entries.map { it.place.name }.toSet())
+        assertEquals(back.entries.first { it.place.type.isEmpty() }.id, numbers.fold(entry) { now, new -> new[now] ?: now })
+    }
+
+    @Test fun offersThePhotoThatAnAppGave() {
+        val its = fromWhatsApp("Sam Frostberg", "+447700900112")
+        assertEquals(0, modules.contacts.use { it.pictured(find(its).entries) }.size)
+        app.contentResolver.insert(synced(Data.CONTENT_URI).build(), ContentValues().apply { put(Data.RAW_CONTACT_ID, its); put(Data.MIMETYPE, Photo.CONTENT_ITEM_TYPE); put(Photo.PHOTO, jpeg()) })
+        val entry = modules.contacts.use { it.pictured(find(its).entries) }.single()
+        assertNotNull(modules.photos.use { photos -> photos.load(photos.hold(modules.contacts.use { it.pictureOf(entry) }), 100) })
     }
 
     @Test fun joinsAndSplits() {

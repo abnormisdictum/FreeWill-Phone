@@ -14,6 +14,7 @@ import freewill.contracts.Entry
 import freewill.contracts.Kept
 import freewill.contracts.Person
 import freewill.contracts.Place
+import freewill.contracts.Problem
 
 /** The phone's own storage for contacts, which DAVx5 and other apps use too. Nothing is copied out of it. */
 class PhoneContacts(private val context: Context) {
@@ -60,6 +61,18 @@ class PhoneContacts(private val context: Context) {
         val opened = keeper.open(kept)
         writer.putBack(opened.place, opened.starred, opened.rows).also { entry -> opened.picture?.let { writer.picture(entry, it) } }
     }
+
+    /** Writes [entry] down in [to] as well, with all that Android keeps of it. Gives the number of the new one. */
+    fun copy(entry: Entry, to: Place): Long {
+        val opened = keeper.open(keeper.keep(entry))
+        return writer.putBack(to, opened.starred, writer.inGroupsOf(to, opened.rows)).also { new -> opened.picture?.let { writer.picture(new, it) } }
+    }
+
+    /** The photo that [entry] has. An app may have given it a small one alone. */
+    fun pictureOf(entry: Entry): ByteArray = keeper.picture(entry.id) ?: reader.smallPicture(entry.id) ?: throw Problem("That photo is no longer there.")
+
+    /** Which of [entries] have a photo. */
+    fun pictured(entries: List<Entry>): List<Entry> = reader.pictured().let { with -> entries.filter { it.id in with } }
 
     fun remove(entries: List<Long>) = writer.delete(entries)
     fun bind(pairs: List<Pair<Long, Long>>, together: Boolean) = writer.bind(pairs, together)

@@ -25,7 +25,7 @@ internal class Keeper(private val context: Context) {
         val rows = context.contentResolver.ask(Data.CONTENT_URI, COLUMNS, "${Data.RAW_CONTACT_ID}=${entry.id} AND ${Data.MIMETYPE}!='${Photo.CONTENT_ITEM_TYPE}'", ::row)
         val content = JSONObject().put("type", entry.place.type).put("name", entry.place.name).put("set", entry.place.set).put("starred", starred).put("rows", JSONArray(rows))
         picture(entry.id)?.let { content.put("picture", Base64.encodeToString(it, Base64.NO_WRAP)) }
-        return Kept(entry.name, content.toString())
+        return Kept(entry.name, content.toString(), entry.id)
     }
 
     /** What was kept, in parts. */
@@ -54,7 +54,8 @@ internal class Keeper(private val context: Context) {
         row.keys().forEach { key -> if (key.startsWith(BYTES)) put(key.removePrefix(BYTES), Base64.decode(row.getString(key), Base64.NO_WRAP)) else put(key, row.getString(key)) }
     }
 
-    private fun picture(entry: Long): ByteArray? = try {
+    /** The photo of [entry] alone, in full size. */
+    fun picture(entry: Long): ByteArray? = try {
         context.contentResolver.openInputStream(ContentUris.withAppendedId(RawContacts.CONTENT_URI, entry).buildUpon().appendPath(RawContacts.DisplayPhoto.CONTENT_DIRECTORY).build())?.use { it.readBytes() }
     } catch (_: IOException) {
         null // This is how Android says that there is none.

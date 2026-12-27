@@ -58,6 +58,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Wish.Change -> { openEntry(modules.contacts.use { it.entryAt(wish.where) }); view.value.current?.let { change(it, wish.extra) } }
             is Wish.Add -> new(wish.form)
             is Wish.AddTo -> view.update { it.copy(extra = wish.form, trail = listOf(Page.PEOPLE, Page.ADD_TO)) }
+            is Wish.Photo -> pictures.receive(wish.where.toString())
         }
     }
 
@@ -84,7 +85,12 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Event.Picture -> pictures.start(event.form)
             is Event.PickPicture -> pictures.pick(event.camera)
             is Event.SavePicture -> { pictures.save(event)?.let(::choose); read(); back() }
+            is Event.PictureOf -> pictures.take(event.entry)
             is Event.RemovePicture -> { modules.contacts.use { it.noPicture(event.person.entries.filter(contacts()::own).map { entry -> entry.id }) }; read() }
+            is Event.Move -> { val undo = changer.move(event.person, event.entry, event.to, contacts()); read(); view.update { if (it.current == null && it.person != null) home(it) else it }; say("${event.person.name} is moved.", undo) }
+            is Event.Hide -> hide(event.person, event.on)
+            is Event.Share -> modules.links.use { it.share(event.person) }
+            is Event.JoinWith -> { openEntry(event.person.entries.first().id); go(Page.JOIN) }
             is Event.SplitOff -> { val person = view.value.current ?: return@run; val undo = changer.splitOff(event.entry, person); read(); back(); say("They are two cards now.", undo) }
             is Event.Compare -> view.update { it.copy(match = event.match, trail = it.trail + Page.SAME) }
             is Event.Join -> join(event.match)
@@ -109,7 +115,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun back() = view.update { if (it.trail.size > 1) it.at(it.trail.dropLast(1)) else it }
 
     /** Back to the list that everything began from. */
-    private fun home() = view.update { it.at(it.trail.take(1)).copy(person = null) }
+    private fun home() = view.update { home(it) }
+    private fun home(now: View) = now.at(now.trail.take(1)).copy(person = null)
 
     /** The view with this [trail]. What was written or cut out on a page that is no longer in it is let go. */
     private fun View.at(trail: List<Page>) = copy(trail = trail, form = form.takeIf { Page.FORM in trail }, picture = if (Page.PHOTO in trail) picture else "")
@@ -125,6 +132,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun open(person: Person) = when (view.value.page) {
         Page.JOIN -> view.update { it.copy(match = Match(it.person!!, person.entries.first().id), trail = it.trail + Page.SAME) }
         Page.ADD_TO -> { val extra = view.value.extra; openEntry(person.entries.first().id); change(person, extra) }
+        Page.PHOTO_FOR -> { val sent = view.value.sent; openEntry(person.entries.first().id); pictures.start(null); view.update { it.copy(picture = sent, sent = "") } }
         else -> openEntry(person.entries.first().id)
     }
 
@@ -162,7 +170,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         view.update { now ->
             val contacts = now.contacts ?: return@update now
             val shown = finding.shown(contacts, now.choices, now.filter, now.query)
-            now.copy(shown = shown, letters = finding.letters(shown, now.choices.byLast), favourites = finding.shown(contacts, now.choices, Filter.Everyone).filter { it.favourite })
+            now.copy(shown = shown, letters = finding.letters(shown, now.choices.byLast), favourites = finding.favourites(contacts, now.choices))
         }
     }
 
@@ -229,6 +237,14 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         read()
         openEntry(added.entry)
         return added.undo
+    }
+
+    /** Hides someone from the lists, or shows them again. Nothing about them changes in the contacts. */
+    private fun hide(person: Person, on: Boolean) {
+        val (entries, choices) = person.entries.map { it.id }.toSet() to view.value.choices
+        choose(choices.copy(away = if (on) choices.away + entries else choices.away - entries))
+        arrange()
+        if (on) say("${person.name} is hidden. You find them again under Accounts and groups.")
     }
 
     private fun both(match: Match): Pair<Person, Person> = (contacts().find(match.one) ?: throw Problem("That person is no longer in your contacts.")) to (contacts().find(match.other) ?: throw Problem("That person is no longer in your contacts."))

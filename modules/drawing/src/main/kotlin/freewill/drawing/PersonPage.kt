@@ -29,9 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -193,10 +193,14 @@ internal fun WhichNumberDialog(which: WhichNumber, on: (Event) -> Unit) {
 
 /** Asks for one of [details]. */
 @Composable
-internal fun DetailDialog(title: String, details: List<Detail>, onClose: () -> Unit, more: @Composable () -> Unit = {}, onPick: (Detail) -> Unit) = Dialog(onClose) {
+internal fun DetailDialog(title: String, details: List<Detail>, onClose: () -> Unit, more: @Composable () -> Unit = {}, onPick: (Detail) -> Unit) = ChoiceDialog(title, details, { it.value to called(it) }, onClose, more, onPick)
+
+/** Asks for one of [choices], each of which is [told] in a word and some small print. */
+@Composable
+internal fun <T> ChoiceDialog(title: String, choices: List<T>, told: (T) -> Pair<String, String>, onClose: () -> Unit, more: @Composable () -> Unit = {}, onPick: (T) -> Unit) = Dialog(onClose) {
     Column(Modifier.clip(RoundedCornerShape(28.dp)).background(LocalPalette.current.ground).verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(12.dp)) {
         Title(title)
-        Column { details.forEach { TellRow(it.value, called(it), { onPick(it) }) } }
+        Column { choices.forEach { choice -> told(choice).let { (name, about) -> TellRow(name, about, { onPick(choice) }) } } }
         more()
     }
 }
