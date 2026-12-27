@@ -61,7 +61,7 @@ val checkRules = tasks.register("checkRules") {
             val path = file.relativeTo(root).invariantSeparatorsPath
             val text = file.readText()
             listOfNotNull(
-                "$path uses the network: this app has none.".takeIf { network.containsMatchIn(text) },
+                "$path uses the network: only modules/github may.".takeIf { network.containsMatchIn(text) && !path.startsWith("modules/github/") },
                 "$path uses another module: modules may only use contracts.".takeIf { path.endsWith("build.gradle.kts") && "project(" in text },
             )
         }

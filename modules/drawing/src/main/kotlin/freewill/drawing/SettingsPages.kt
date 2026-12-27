@@ -60,6 +60,7 @@ internal fun ShownPage(view: View, on: (Event) -> Unit) {
         }
         WordButton("Undo a change", Modifier.fillMaxWidth(), Weight.LINE, Icons.undo) { on(Event.Go(Page.UNDO)) }
         WordButton("What the launcher may do", Modifier.fillMaxWidth(), Weight.LINE, Icons.wave) { on(Event.Go(Page.LAUNCHER)) }
+        UpdateChoice(choices, on)
     })
 }
 

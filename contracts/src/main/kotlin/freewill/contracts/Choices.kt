@@ -38,6 +38,9 @@ data class Choices(
     val order: List<Long> = emptyList(),
     /** The entries of the people who were hidden one by one. */
     val away: Set<Long> = emptySet(),
+    /** After how many minutes it looks on GitHub for a newer version of itself again; 0 is never. And when it does so next. */
+    val lookEvery: Int = 0,
+    val nextLook: Long = 0,
 ) {
     fun shapeOf(person: Person) = person.entries.firstNotNullOfOrNull { shapes[it.id] } ?: shape
     fun isSecret(person: Person) = person.entries.any { it.id in secret }

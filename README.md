@@ -2,7 +2,7 @@
 
 An app for your contacts, made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. Calls will join it later. Until then it opens your phone and messages apps for them.
 
-It has no internet permission, so nothing leaves your phone through it. It shows and changes the contacts that Android keeps, so whatever syncs them, such as DAVx5, goes on as before.
+Nothing leaves your phone through it. It uses the internet for one thing only, and only if you turn that on: to look on GitHub for a new version of itself. It shows and changes the contacts that Android keeps, so whatever syncs them, such as DAVx5, goes on as before.
 
 ## What it does
 
@@ -13,6 +13,7 @@ It has no internet permission, so nothing leaves your phone through it. It shows
 - **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
 - **Photos** from the gallery, the camera, a picture shared from another app, or what another app or account already has for them: move, zoom, turn, mirror, and five shapes.
 - **Undo** for 30 days, whoever made the change.
+- **Updates** when you want them: it looks as often as you choose, from every 15 minutes to every 5 days, and you install a new version with a tap or leave it for a day. Android only takes an update signed with the same key.
 - Six themes and eight accent colours, on phones and tablets, upright and sideways.
 
 ## What the launcher may do
@@ -40,12 +41,14 @@ The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol
 | `mcp` | Reads and writes the messages |
 | `tools` | Says what the launcher can ask for, and words the answers |
 | `diary` | Lists what the launcher did |
+| `github` | The only way to the internet, and only to GitHub |
+| `updates` | Reads which version is the newest, and hands its APK to Android |
 
 ```
 ./gradlew test :app:lintRelease :app:assembleRelease
 ```
 
-builds and tests everything. `checkRules` runs with it, and fails the build when code uses the network or when a module uses another one. The tests of `drawing` leave a picture of every page in `modules/drawing/build/pages`.
+builds and tests everything. `checkRules` runs with it, and fails the build when code outside `github` uses the network or when a module uses another one. The tests of `drawing` leave a picture of every page in `modules/drawing/build/pages`.
 
 These tests use a real contact storage and **delete every contact**, so run them on an emulator only:
 

@@ -28,6 +28,8 @@ class SettingsHandler(context: Context) {
         secret = lines("secret").mapNotNull(String::toLongOrNull).toSet(),
         order = store.getString("order", null).orEmpty().split(' ').mapNotNull(String::toLongOrNull),
         away = lines("away").mapNotNull(String::toLongOrNull).toSet(),
+        lookEvery = store.getInt("lookEvery", 0),
+        nextLook = store.getLong("nextLook", 0),
     )
 
     fun write(choices: Choices) = store.edit().run {
@@ -47,6 +49,8 @@ class SettingsHandler(context: Context) {
         putStringSet("secret", choices.secret.map(Long::toString).toSet())
         putString("order", choices.order.joinToString(" "))
         putStringSet("away", choices.away.map(Long::toString).toSet())
+        putInt("lookEvery", choices.lookEvery)
+        putLong("nextLook", choices.nextLook)
         apply()
     }
 

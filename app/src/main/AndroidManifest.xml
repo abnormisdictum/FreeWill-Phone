@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- There is no internet permission, so Android itself keeps this app offline. -->
+    <!-- The internet permission is in modules/github, the only module that may use the network, and only for updates of this app. -->
 
     <!-- Tablets and other devices without a phone or a camera can have it too. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
