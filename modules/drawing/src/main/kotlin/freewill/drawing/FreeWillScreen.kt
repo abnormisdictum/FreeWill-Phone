@@ -56,6 +56,7 @@ import freewill.contracts.Framing
 import freewill.contracts.Notice
 import freewill.contracts.Page
 import freewill.contracts.PhoneEvent
+import freewill.contracts.Sim
 import freewill.contracts.nameOf
 import freewill.contracts.View
 import kotlinx.coroutines.delay
@@ -87,12 +88,12 @@ internal fun roomFor(width: Dp, height: Dp): Room = when {
 internal val LocalRoom = compositionLocalOf { Room.NARROW }
 
 /** What is being written or moved right now. It lives above the layouts, so turning the phone loses none of it. */
-internal class Drafts(val form: MutableState<Form?>, val framing: MutableState<Framing>, val search: MutableState<String?>, val typed: MutableState<String>)
+internal class Drafts(val form: MutableState<Form?>, val framing: MutableState<Framing>, val search: MutableState<String?>, val typed: MutableState<String>, val sim: MutableState<Sim?>)
 
 /** Draws [view], and nothing it isn't given; what the person does on it goes to [on]. */
 @Composable
 fun FreeWillScreen(view: View, photos: (String, Int) -> Bitmap?, on: (Event) -> Unit) = Themed(view, photos) {
-    val drafts = Drafts(remember(view.form) { mutableStateOf(view.form) }, remember(view.picture) { mutableStateOf(Framing()) }, remember { mutableStateOf(null) }, remember(view.given) { mutableStateOf(view.given?.number.orEmpty()) })
+    val drafts = Drafts(remember(view.form) { mutableStateOf(view.form) }, remember(view.picture) { mutableStateOf(Framing()) }, remember { mutableStateOf(null) }, remember(view.given) { mutableStateOf(view.given?.number.orEmpty()) }, remember(view.page) { mutableStateOf(null) })
     PageOnScreen(view, drafts, on)
     view.which?.let { WhichNumberDialog(it, on) }
     view.notice?.let { NoticeBar(it, on) }

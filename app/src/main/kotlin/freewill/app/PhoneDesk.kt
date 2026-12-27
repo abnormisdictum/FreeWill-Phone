@@ -26,6 +26,7 @@ class PhoneDesk(private val modules: Modules, private val view: MutableStateFlow
             is PhoneEvent.Forget -> { modules.log.use { it.forget(event.calls) }; read() }
             PhoneEvent.ForgetAll -> { modules.log.use { it.forgetAll() }; read() }
             PhoneEvent.ShowBlocked -> modules.telephone.use { it.blocked() }.let { page -> modules.links.use { it.show(page) } }
+            PhoneEvent.ChangeUsualSim -> modules.telephone.use { it.simPage }.let { page -> modules.links.use { it.show(page) } }
             PhoneEvent.ShowCall -> modules.links.use { it.show(screens.call()) }
         }
     }
@@ -35,7 +36,9 @@ class PhoneDesk(private val modules: Modules, private val view: MutableStateFlow
         val isIt = modules.telephone.use { it.isPhoneApp }
         val sims = if (isIt) modules.telephone.use { it.sims() } else emptyList()
         val canCall = isIt || modules.links.use { it.canCall }
-        view.update { it.copy(isPhoneApp = isIt, canBePhoneApp = modules.telephone.use { phone -> phone.canBePhoneApp }, sims = sims, canCall = canCall) }
+        val usual = if (sims.size > 1) modules.telephone.use { it.usualSim() }?.takeIf(sims::contains) else null
+        val canSet = sims.size > 1 && modules.telephone.use { it.hasSimPage }
+        view.update { it.copy(isPhoneApp = isIt, canBePhoneApp = modules.telephone.use { phone -> phone.canBePhoneApp }, sims = sims, usualSim = usual, canSetSim = canSet, canCall = canCall) }
         if (isIt) modules.voicemail.use { it.watch(sims) { waiting -> view.update { now -> now.copy(voicemail = waiting) } } }
     }
 

@@ -72,6 +72,10 @@ data class View(
     /** Whether it was asked for and didn't become it. Android then may need to be told more. */
     val refused: Boolean = false,
     val sims: List<Sim> = emptyList(),
+    /** The SIM that Android calls with when none is chosen; null when it asks every time. */
+    val usualSim: Sim? = null,
+    /** Whether Android has a page to change that. */
+    val canSetSim: Boolean = false,
     /** The SIMs for which voicemail waits. */
     val voicemail: Set<Sim> = emptySet(),
     val calls: Calls = Calls(),
@@ -158,6 +162,8 @@ sealed interface PhoneEvent : Event {
     data class Forget(val calls: List<Past>) : PhoneEvent
     data object ForgetAll : PhoneEvent
     data object ShowBlocked : PhoneEvent
+    /** Opens Android's page for the SIM that calls are made with. Only the person can change that, and only there. */
+    data object ChangeUsualSim : PhoneEvent
     /** Goes back to the call that is going on. */
     data object ShowCall : PhoneEvent
 }

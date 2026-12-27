@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- To switch the screen off at the ear. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- To know whether Android has a page for the SIM that calls are made with. -->
+    <queries><intent><action android:name="android.telecom.action.CHANGE_PHONE_ACCOUNTS" /></intent></queries>
     <application>
         <!-- Android starts this for every call while FreeWill Phone is the phone app. Nobody else can. -->
         <service

@@ -12,7 +12,7 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 - **One card for each person**, also when several accounts and apps know them. Small print can say where each detail came from. Join and split cards as you like: every account keeps its own entry.
 - **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
 - **Photos** from the gallery, the camera, a picture shared from another app, or what another app or account already has for them: move, zoom, turn, mirror, and five shapes.
-- **Calls**, once you make it your phone app: a keypad that finds people by number or by the letters on the keys, recent calls, a screen for whoever calls with ready answers by text, and one for the call with mute, speaker, hold, a second call and joining both. Each SIM can be chosen. Voicemail stays with your phone company; the app only calls it.
+- **Calls**, once you make it your phone app: a keypad that finds people by number or by the letters on the keys, recent calls, a screen for whoever calls with ready answers by text, and one for the call with mute, speaker, hold, a second call and joining both. With two SIMs, a button beside the number starts on the one set in Android's settings; a tap takes the other for one call, and holding it leads to Android's page to change the default. Voicemail stays with your phone company; the app only calls it.
 - **Undo** for 30 days, whoever made the change.
 - **Updates** when you want them: it looks as often as you choose, from every 15 minutes to every 5 days, and you install a new version with a tap or leave it for a day. Android only takes an update signed with the same key.
 - Six themes and eight accent colours, on phones and tablets, upright and sideways.

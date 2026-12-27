@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -109,14 +110,14 @@ internal fun PeopleList(view: View, menu: Boolean = true, on: (Event) -> Unit) {
         Row(Modifier.fillMaxSize(), Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f)) {
                 if (view.choices.grid) {
-                    val state = rememberLazyGridState()
+                    val state = key(view.query) { rememberLazyGridState() } // another search begins at the top
                     LaunchedEffect(under) { under?.let { state.scrollToItem(letters.indexOf(it)) } }
                     LazyVerticalGrid(GridCells.Adaptive(96.dp), state = state, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(people, key = Person::id) { GridPerson(it, view, menu, on) }
                     }
                 } else {
                     val rows = remember(people, letters) { rowsOf(people, letters) }
-                    val state = rememberLazyListState()
+                    val state = key(view.query) { rememberLazyListState() }
                     LaunchedEffect(under) { under?.let { state.scrollToItem(rows.indexOf(Listed.Letter(it))) } }
                     LazyColumn(state = state) {
                         items(rows, key = Listed::key) { row ->
@@ -128,7 +129,7 @@ internal fun PeopleList(view: View, menu: Boolean = true, on: (Event) -> Unit) {
                     }
                 }
             }
-            LetterRail(letters.distinct(), under) { under = it }
+            if (letters.first().isNotEmpty()) LetterRail(letters.distinct(), under) { under = it }
         }
         under?.let { BigLetter(it, Modifier.align(Alignment.CenterEnd)) }
     }
@@ -142,7 +143,7 @@ private sealed interface Listed {
     data class Someone(val person: Person) : Listed { override val key get() = person.id }
 }
 
-private fun rowsOf(people: List<Person>, letters: List<String>): List<Listed> = people.flatMapIndexed { at, person -> if (at == 0 || letters[at] != letters[at - 1]) listOf(Listed.Letter(letters[at]), Listed.Someone(person)) else listOf(Listed.Someone(person)) }
+private fun rowsOf(people: List<Person>, letters: List<String>): List<Listed> = people.flatMapIndexed { at, person -> if (letters[at].isNotEmpty() && (at == 0 || letters[at] != letters[at - 1])) listOf(Listed.Letter(letters[at]), Listed.Someone(person)) else listOf(Listed.Someone(person)) }
 
 @Composable
 private fun PersonRow(person: Person, view: View, menu: Boolean, on: (Event) -> Unit) {

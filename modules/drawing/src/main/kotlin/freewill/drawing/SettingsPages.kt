@@ -48,16 +48,14 @@ internal fun ShownPage(view: View, on: (Event) -> Unit) {
     val choose = { new: Choices -> on(Event.Choose(new)) }
     SubPage("How people are shown", "People", { on(Event.Back) }, {
         Sample(view)
+        TellRow("Theme and colours", "Light, dark, and eight accent colours", { on(Event.Go(Page.LOOK)) })
         Part("View") { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Option("List", !choices.grid, Icons.list) { choose(choices.copy(grid = false)) }; Option("Grid", choices.grid, Icons.grid) { choose(choices.copy(grid = true)) } } }
         Part("Sort and group by") { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Option("First name", !choices.byLast) { choose(choices.copy(byLast = false)) }; Option("Last name", choices.byLast) { choose(choices.copy(byLast = true)) } } }
     }, {
         Part("Photos") { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Option("Show", choices.photos) { choose(choices.copy(photos = true)) }; Option("Hide", !choices.photos) { choose(choices.copy(photos = false)) } } }
         Part("Photo shape") { Shapes(choices.shape) { choose(choices.copy(shape = it, shapes = emptyMap())) } }
         SwitchRow("Show where details come from", on = choices.sources, line = false) { choose(choices.copy(sources = it)) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            WordButton("Accounts", Modifier.weight(1f), Weight.SOFT, Icons.person) { on(Event.Go(Page.ACCOUNTS)) }
-            WordButton("Theme", Modifier.weight(1f), Weight.SOFT, Icons.photo) { on(Event.Go(Page.LOOK)) }
-        }
+        WordButton("Accounts and groups", Modifier.fillMaxWidth(), Weight.SOFT, Icons.person) { on(Event.Go(Page.ACCOUNTS)) }
         if (!view.isPhoneApp && view.canBePhoneApp) BecomePhoneApp(view, on)
         WordButton("Undo a change", Modifier.fillMaxWidth(), Weight.LINE, Icons.undo) { on(Event.Go(Page.UNDO)) }
         WordButton("What the launcher may do", Modifier.fillMaxWidth(), Weight.LINE, Icons.wave) { on(Event.Go(Page.LAUNCHER)) }

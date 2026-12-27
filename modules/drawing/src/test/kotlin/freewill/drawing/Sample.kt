@@ -45,7 +45,7 @@ internal object Sample {
 
     private const val NOON = 1_798_373_000_000
 
-    private val SIMS = listOf(Sim("1", "Personal"), Sim("2", "Work"))
+    val SIMS = listOf(Sim("1", "airtel"), Sim("2", "Telenor SE"))
 
     /** Calls of today and yesterday, whenever this runs. */
     private fun past(): List<Past> {
@@ -71,7 +71,7 @@ internal object Sample {
         match = Match(10, 140), doubles = listOf(Match(10, 140)), picture = if (photo) "photo:1" else "", davx5 = true,
         form = Form(10, "Sam Frostberg", sam.details.take(5), "Brother", setOf("Close family")),
         deeds = listOf(Deed(NOON, "Looked for “Sam”", "Found 2 people"), Deed(NOON + 60_000, "Change Sam Frostberg", "Off, so it didn’t")),
-        isPhoneApp = true, canBePhoneApp = true, sims = SIMS, voicemail = setOf(SIMS.first()), past = past(), given = Given("770090"), dialled = people.take(2).map { Dialled(it, it.numbers.first()) },
+        isPhoneApp = true, canBePhoneApp = true, sims = SIMS, usualSim = SIMS.last(), canSetSim = true, voicemail = setOf(SIMS.first()), past = past(), given = Given("770090"), dialled = people.take(2).map { Dialled(it, it.numbers.first()) },
         undos = listOf(Undo("a", NOON, "Sam Frostberg’s number", Undoing.Remove(listOf(10)))),
     )
 
