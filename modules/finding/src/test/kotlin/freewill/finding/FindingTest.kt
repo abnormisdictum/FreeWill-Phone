@@ -3,6 +3,7 @@ package freewill.finding
 import freewill.contracts.*
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FindingTest {
@@ -32,6 +33,26 @@ class FindingTest {
         assertEquals(listOf(4L), found("elodie"))
         assertEquals(emptyList<Long>(), found("Bartholomew"))
         assertEquals(emptyList<Long>(), found(" "))
+    }
+
+    @Test fun `a search shows whole words before parts of words`() {
+        val people = listOf("Gregory Abel", "Greg Young", "Rickardo Armino", "Rick Gervees", "Zoe Greg").mapIndexed { at, name -> person(at + 10L, name) }
+        val all = contacts.copy(people = people)
+        fun names(query: String) = finding.shown(all, Choices(), Filter.Everyone, query).map { it.name }
+        assertEquals(listOf("Greg Young", "Zoe Greg", "Gregory Abel"), names("greg"))
+        assertEquals(listOf("Rick Gervees", "Rickardo Armino"), names("Rick"))
+        assertEquals(listOf("Rick Gervees"), names("rick g"))
+        assertEquals(5, names("").size)
+    }
+
+    @Test fun `a search among many people takes no time`() {
+        val many = contacts.copy(people = List(5_000) { person(it + 10L, "Greg$it Person${it % 700}", number = "+46 70 ${1_000_000 + it}", details = arrayOf(Detail(Kind.EMAIL, "greg$it@example.org"))) })
+        finding.shown(many, Choices(), Filter.Everyone)
+        val from = System.nanoTime()
+        repeat(20) { finding.shown(many, Choices(), Filter.Everyone, "greg$it") }
+        val each = (System.nanoTime() - from) / 20 / 1_000_000
+        println("One search among 5000 people: $each ms")
+        assertTrue("$each ms", each < 50)
     }
 
     @Test fun `finds by relation, number, company and sound`() {

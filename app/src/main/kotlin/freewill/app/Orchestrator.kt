@@ -45,9 +45,15 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private var watching = false
     private var reading: Job? = null
 
+    /** What is typed is looked up on its own, so that it never waits for the rest. Only the last letters typed count. */
+    private val searching = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1))
+    private var search: Job? = null
+
     /** Starts what has work to do from the beginning. Each on its own: one that fails doesn't stop the others. */
     fun start() {
-        run { modules.choices().let { kept -> view.update { it.copy(choices = kept) }; openDoor(kept) } }
+        // Before anything is drawn, so that nothing the person chooses meanwhile is lost.
+        guarded { view.update { it.copy(choices = modules.choices()) } }
+        run { openDoor(view.value.choices) }
         run { modules.links.use { links -> view.update { it.copy(canText = links.canText, davx5 = links.hasDavx5) } } }
         run { modules.photos.use { it.tidy() } }
     }
@@ -94,14 +100,29 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     private fun callsChanged() { run { phone.read() } }
 
-    fun on(event: Event) = run {
+    /** Does what the person wants. What they type and choose shows at once; the rest is done in turn. */
+    fun on(event: Event) {
+        when (event) {
+            is Event.Search -> search { arrange(event.query) }
+            is PhoneEvent.Type -> search { phone.type(event.typed) }
+            is Event.Choose -> { view.update { it.copy(choices = event.choices) }; inTurn(event) }
+            else -> inTurn(event)
+        }
+    }
+
+    private fun search(job: () -> Unit) {
+        search?.cancel()
+        search = searching.launch { guarded(job) }
+    }
+
+    private fun inTurn(event: Event) = run {
         when (event) {
             is PhoneEvent -> { phone.on(event); if (event == PhoneEvent.BecomePhoneApp) { seeContacts(); look() } }
             is Event.Go -> go(event.page)
             Event.Back -> back()
             Event.Allow -> { screens.allowContacts(); seeContacts() }
             is Event.Show -> { view.update { it.copy(filter = event.filter) }; arrange() }
-            is Event.Search -> { view.update { it.copy(query = event.query) }; arrange() }
+            is Event.Search -> arrange(event.query)
             is Event.Open -> open(event.person)
             is Event.Call -> reach(event.person, event.number, text = false)
             is Event.Text -> reach(event.person, event.number, text = true)
@@ -129,7 +150,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Event.Join -> join(event.match)
             is Event.KeepApart -> { val (one, other) = both(event.match); val undo = changer.keepApart(one, other); read(); back(); say("They stay two cards.", undo) }
             is Event.NewGroup -> { modules.contacts.use { it.newGroup(placeForNew(), event.name.trim()) }; read() }
-            is Event.Choose -> { choose(event.choices); arrange() }
+            is Event.Choose -> { choose(view.value.choices); arrange() } // something newer may have been chosen since
             is Event.TakeBack -> { val what = changer.takeBack(event.id); read(); look(); say("Undone: $what.") }
             Event.ReadNotice -> view.update { it.copy(notice = null) }
             Event.ClearDeeds -> { modules.diary.use { it.clear() }; look() }
@@ -203,12 +224,15 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             is Filter.Group -> filter.name in contacts.groups
         }) filter else Filter.Everyone
 
-    /** Has the people put in order for the lists. */
-    private fun arrange() = modules.finding.use { finding ->
+    /** Has the people put in order for the lists, those alone who fit [query] if there is one. */
+    private fun arrange(query: String? = null) = modules.finding.use { finding ->
         view.update { now ->
-            val contacts = now.contacts ?: return@update now
-            val shown = finding.shown(contacts, now.choices, now.filter, now.query)
-            now.copy(shown = shown, letters = finding.letters(shown, now.choices.byLast), favourites = finding.favourites(contacts, now.choices))
+            val wanted = query ?: now.query
+            val contacts = now.contacts ?: return@update now.copy(query = wanted)
+            val shown = finding.shown(contacts, now.choices, now.filter, wanted)
+            // The people found stand by how well they fit, so no letters stand above them.
+            val letters = if (wanted.isBlank()) finding.letters(shown, now.choices.byLast) else shown.map { "" }
+            now.copy(query = wanted, shown = shown, letters = letters, favourites = if (query == null) finding.favourites(contacts, now.choices) else now.favourites)
         }
     }
 
@@ -298,10 +322,10 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     private fun say(text: String, undo: String? = null) = view.update { it.copy(notice = Notice(text, undo)) }
 
-    private fun run(job: suspend () -> Unit): Job = scope.launch { guarded(job) }
+    private fun run(job: suspend () -> Unit): Job = scope.launch { guarded { job() } }
 
     /** Shows what goes wrong instead of stopping the app. */
-    private suspend fun guarded(job: suspend () -> Unit) = try {
+    private inline fun guarded(job: () -> Unit) = try {
         job()
     } catch (stopped: CancellationException) {
         throw stopped

@@ -5,18 +5,30 @@ import freewill.contracts.Contacts
 import freewill.contracts.Filter
 import freewill.contracts.Kind
 import freewill.contracts.Dialled
-import freewill.contracts.KEYS
 import freewill.contracts.Match
 import freewill.contracts.Person
 import freewill.contracts.same
-import java.text.Collator
 import java.text.Normalizer
 
 /** Finds, sorts and compares people. It only thinks: it reads nothing itself. */
 class Finding {
+    @Volatile private var book = Book(emptyList())
 
-    /** The people that the list shows, in order. */
-    fun shown(contacts: Contacts, choices: Choices, filter: Filter, query: String = ""): List<Person> = sorted(contacts.people.filter { isShown(it, contacts, choices) && passes(it, filter) && fits(it, query) }, choices.byLast)
+    /** What was worked out about [people] is kept until the contacts change, so that a search has nothing left to prepare. */
+    private fun bookOf(people: List<Person>): Book = book.takeIf { it.people === people } ?: Book(people).also { book = it }
+
+    /** The people that the list shows, in order: those with whole words of [query] first, then by name. */
+    fun shown(contacts: Contacts, choices: Choices, filter: Filter, query: String = ""): List<Person> {
+        val shown = bookOf(contacts.people).sorted(choices.byLast).filter { isShown(it.person, contacts, choices) && passes(it.person, filter) }
+        return searched(shown, query).map { it.person }
+    }
+
+    /** Those of [people] who fit [query], the ones with the most whole words of it first. "Greg" finds Greg before Gregory. */
+    private fun searched(people: List<Known>, query: String): List<Known> {
+        val wanted = simple(query).split(' ').filter(String::isNotEmpty)
+        val digits = if (query.none(Char::isLetter)) query.filter(Char::isDigit) else ""
+        return people.filter { it.fits(wanted) || it.hasNumber(digits) }.sortedBy { known -> wanted.count { it !in known.words } }
+    }
 
     /** The favourites whom the list shows, in the person's own order. New ones come last. */
     fun favourites(contacts: Contacts, choices: Choices): List<Person> = shown(contacts, choices, Filter.Everyone).filter { it.favourite }.sortedBy { person -> choices.order.indexOfFirst(person::has).let { if (it < 0) choices.order.size else it } }
@@ -32,22 +44,6 @@ class Finding {
         Filter.Everyone -> true
         is Filter.In -> person.entries.any { it.place == filter.place }
         is Filter.Group -> filter.name in person.groups
-    }
-
-    /** Whether each word of [query] begins one of the person's, or its digits are in a number of theirs. */
-    private fun fits(person: Person, query: String): Boolean {
-        val wanted = simple(query)
-        if (wanted.isEmpty()) return true
-        val digits = query.filter(Char::isDigit)
-        if (digits.length >= 2 && query.none(Char::isLetter) && person.numbers.any { digits in it.value.filter(Char::isDigit) }) return true
-        val words = person.details.filter { it.kind in SEARCHED }.flatMap { simple(it.value).split(' ') } + simple(person.name).split(' ')
-        return wanted.split(' ').all { word -> words.any { it.startsWith(word) } }
-    }
-
-    /** By the first or the last name, with names that begin with no letter at the end. */
-    private fun sorted(people: List<Person>, byLast: Boolean): List<Person> {
-        val order = Collator.getInstance()
-        return people.map { it to nameIn(it, byLast) }.sortedWith(compareBy<Pair<Person, String>> { letter(it.second) == NO_LETTER }.then { one, other -> order.compare(one.second, other.second) }).map { it.first }
     }
 
     /**
@@ -68,13 +64,11 @@ class Finding {
         val digits = typed.filter(Char::isDigit)
         if (digits.length < 2) return emptyList()
         val national = digits.trimStart('0').ifEmpty { digits } // the zero falls away behind a country code
-        val byNumber = people.flatMap { person -> person.numbers.filter { national in it.value.filter(Char::isDigit) }.map { Dialled(person, it) } }
-        val byName = people.filter { person -> simple(person.name).split(' ').any { keys(it).startsWith(digits) } }.flatMap { person -> person.numbers.map { Dialled(person, it) } }
+        val known = bookOf(people).known
+        val byNumber = known.filter { it.hasNumber(national) }.flatMap { one -> one.person.numbers.filter { national in it.value.filter(Char::isDigit) }.map { Dialled(one.person, it) } }
+        val byName = known.filter { one -> one.keys.any { it.startsWith(digits) } }.flatMap { one -> one.person.numbers.map { Dialled(one.person, it) } }
         return (byNumber + byName).distinct()
     }
-
-    /** The keys that spell [word]: "sam" is 726. */
-    private fun keys(word: String) = word.map { letter -> KEYS.entries.find { letter.uppercaseChar() in it.value }?.key ?: letter }.joinToString("")
 
     /** Pairs of cards that may be the same person: they share a number or an address, or one name has the other in it. */
     fun doubles(contacts: Contacts, people: List<Person>): List<Match> {
@@ -114,7 +108,6 @@ class Finding {
     }
 
     companion object {
-        private val SEARCHED = setOf(Kind.NAME, Kind.COMPANY, Kind.EMAIL, Kind.RELATION, Kind.GROUP)
         const val NO_LETTER = "#"
 
         fun nameIn(person: Person, byLast: Boolean) = if (byLast) person.listed else person.name
@@ -123,7 +116,10 @@ class Finding {
         fun letter(name: String): String = Normalizer.normalize(name.trim().take(2), Normalizer.Form.NFD).firstOrNull()?.takeIf(Char::isLetter)?.uppercase() ?: NO_LETTER
 
         /** Lower case, without accents and punctuation: "Lucía Marín" becomes "lucia marin". */
-        internal fun simple(name: String): String = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim()
+        internal fun simple(name: String): String = Normalizer.normalize(name.lowercase(), Normalizer.Form.NFD).replace(ACCENTS, "").replace(SIGNS, " ").trim()
+
+        private val ACCENTS = Regex("\\p{M}+")
+        private val SIGNS = Regex("[^\\p{L}\\p{N}]+")
 
         /** How a name sounds, roughly: "Catherine" and "Kathryn" are the same, "Sam" and "Tom" are not. */
         internal fun sound(name: String): String {
