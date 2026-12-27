@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -33,6 +34,11 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val pictures = PictureKeeper(modules, view, screens)
 
+    private val updates = UpdateKeeper(modules, view, ::choose)
+
+    /** Bringing a newer version of the app. */
+    private var updating: Job? = null
+
     private var watching = false
     private var reading: Job? = null
 
@@ -44,8 +50,13 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     /** The app came to the front. Android may have been told something else about it meanwhile. */
-    fun shown() = run {
-        val allowed = screens.mayUseContacts
+    fun shown() { run { begin(screens.mayUseContacts) } }
+
+    /** Looks for a newer version of this app, if it is time to. */
+    fun lookForUpdate() { run { updates.lookWhenDue() } }
+
+    /** Shows the contacts as soon as they may be read, or the way to allow that. */
+    private fun begin(allowed: Boolean) {
         view.update { it.copy(allowed = allowed, trail = if (allowed) it.trail - Page.WELCOME else listOf(Page.WELCOME)).let { now -> if (now.trail.isEmpty()) now.copy(trail = listOf(Page.PEOPLE)) else now } }
         if (allowed && !watching) { read(); modules.contacts.use { it.watch(::readSoon) }; watching = true }
     }
@@ -65,7 +76,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         when (event) {
             is Event.Go -> go(event.page)
             Event.Back -> back()
-            Event.Allow -> { screens.allowContacts(); shown() }
+            Event.Allow -> { screens.allowContacts(); begin(screens.mayUseContacts) }
             is Event.Show -> { view.update { it.copy(filter = event.filter) }; arrange() }
             is Event.Search -> { view.update { it.copy(query = event.query) }; arrange() }
             is Event.Open -> open(event.person)
@@ -95,6 +106,9 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             Event.ReadNotice -> view.update { it.copy(notice = null) }
             Event.ClearDeeds -> { modules.diary.use { it.clear() }; look() }
             Event.OpenDavx5 -> modules.links.use { it.openDavx5() }
+            Event.LookForUpdate -> { say("Asking GitHub."); if (updates.look()) view.update { it.copy(notice = null) } else say("You have the newest version.") }
+            Event.TakeUpdate -> updating = run { updates.install() }
+            Event.LeaveUpdate -> { updating?.cancelAndJoin(); updates.later() }
             is Event.TryAgain -> { modules.tryAgain(event.module); read() }
         }
     }
@@ -243,7 +257,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
 
     private fun say(text: String, undo: String? = null) = view.update { it.copy(notice = Notice(text, undo)) }
 
-    private fun run(job: suspend () -> Unit) { scope.launch { guarded(job) } }
+    private fun run(job: suspend () -> Unit): Job = scope.launch { guarded(job) }
 
     /** Shows what goes wrong instead of stopping the app. */
     private suspend fun guarded(job: suspend () -> Unit) = try {

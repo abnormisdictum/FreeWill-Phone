@@ -2,6 +2,7 @@ package freewill.app
 
 import android.content.Context
 import android.content.pm.PackageManager
+import freewill.contracts.Choices
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -17,8 +18,10 @@ class PromisesTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val all = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_PROVIDERS or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS or PackageManager.MATCH_DISABLED_COMPONENTS)
 
-    @Test fun `it can only reach the contacts, and never the internet`() =
-        assertEquals(setOf("android.permission.READ_CONTACTS", "android.permission.WRITE_CONTACTS"), all.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }.toSet())
+    @Test fun `it can only reach the contacts, and GitHub for its own updates`() =
+        assertEquals(setOf("READ_CONTACTS", "WRITE_CONTACTS", "INTERNET", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION").map { "android.permission.$it" }.toSet(), all.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }.toSet())
+
+    @Test fun `it never looks for updates unasked`() = assertEquals(0, Choices().lookEvery)
 
     @Test fun `the door for the launcher is closed at first, and is the only one`() {
         val open = all.providers.orEmpty().filter { it.exported }

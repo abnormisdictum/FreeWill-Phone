@@ -65,6 +65,8 @@ data class View(
     val canCall: Boolean = true,
     val canText: Boolean = true,
     val davx5: Boolean = false,
+    /** A newer version of this app, while the person is asked about it. */
+    val update: Update? = null,
     /** The modules that are off after they stopped working. */
     val broken: List<String> = emptyList(),
 ) {
@@ -109,5 +111,9 @@ sealed interface Event {
     data object ReadNotice : Event
     data object ClearDeeds : Event
     data object OpenDavx5 : Event
+    data object LookForUpdate : Event
+    data object TakeUpdate : Event
+    /** Not now: also stops one that is on its way. */
+    data object LeaveUpdate : Event
     data class TryAgain(val module: String) : Event
 }
