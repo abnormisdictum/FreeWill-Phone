@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Shut until the person allows the launcher something. It checks who calls on every call. -->
+        <provider
+            android:name=".LauncherDoor"
+            android:authorities="${applicationId}.launcher"
+            android:enabled="false"
+            android:exported="true">
+            <intent-filter><action android:name="io.github.abnormisdictum.TOOLS" /></intent-filter>
+        </provider>
+    </application>
+</manifest>

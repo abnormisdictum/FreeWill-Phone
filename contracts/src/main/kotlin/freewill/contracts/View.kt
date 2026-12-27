@@ -1,0 +1,113 @@
+package freewill.contracts
+
+enum class Page { WELCOME, FAVOURITES, PEOPLE, PERSON, SOURCES, JOIN, ADD_TO, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, LOOK, LAUNCHER, DEEDS, UNDO }
+
+/** Whom the list shows: everyone, those in one account, or those in one group. */
+sealed interface Filter {
+    data object Everyone : Filter
+    data class In(val place: Place) : Filter
+    data class Group(val name: String) : Filter
+}
+
+/** A card being written: of the person with [entry], or a new one that is kept in [place]. */
+data class Form(
+    val entry: Long? = null,
+    val name: String = "",
+    val details: List<Detail> = emptyList(),
+    val relation: String = "",
+    val groups: Set<String> = emptySet(),
+    val place: Place? = null,
+    /** Where the picture for a new person waits. */
+    val photo: String = "",
+    /** How that picture is cut out, if not like everyone's. */
+    val shape: Shape? = null,
+)
+
+/** Two cards that may be one person. */
+data class Match(val one: Long, val other: Long)
+
+/** A question which of someone's numbers to use, to call or to text. */
+data class WhichNumber(val person: Person, val text: Boolean)
+
+/** A short word about what happened, perhaps with a way to take it back. */
+data class Notice(val text: String, val undo: String? = null)
+
+/** Everything there is to see. The screen draws this and nothing else. */
+data class View(
+    /** The pages that were opened one after another. The last is the one on the screen. */
+    val trail: List<Page> = listOf(Page.PEOPLE),
+    val allowed: Boolean = true,
+    /** Null until they were read. */
+    val contacts: Contacts? = null,
+    val choices: Choices = Choices(),
+    /** The people to list: those not hidden, in order. */
+    val shown: List<Person> = emptyList(),
+    /** The same people as in a dictionary: under which letter each of [shown] stands. */
+    val letters: List<String> = emptyList(),
+    /** The favourites among those not hidden, in order. */
+    val favourites: List<Person> = emptyList(),
+    val filter: Filter = Filter.Everyone,
+    /** What is written in the search, or nothing. */
+    val query: String = "",
+    /** The person on the screen, by one of their entries, which stays the same when cards are joined or split. */
+    val person: Long? = null,
+    val match: Match? = null,
+    val doubles: List<Match> = emptyList(),
+    val form: Form? = null,
+    /** What another app sent to be added to someone, until it is clear to whom. */
+    val extra: Form? = null,
+    /** The picture being cut out, or nothing before one was chosen. */
+    val picture: String = "",
+    val which: WhichNumber? = null,
+    val deeds: List<Deed> = emptyList(),
+    val undos: List<Undo> = emptyList(),
+    val notice: Notice? = null,
+    val canCall: Boolean = true,
+    val canText: Boolean = true,
+    val davx5: Boolean = false,
+    /** The modules that are off after they stopped working. */
+    val broken: List<String> = emptyList(),
+) {
+    val page get() = trail.last()
+    val current get() = person?.let { contacts?.find(it) }
+}
+
+/** What the person does on the screen. */
+sealed interface Event {
+    data class Go(val page: Page) : Event
+    data object Back : Event
+    data object Allow : Event
+    data class Show(val filter: Filter) : Event
+    data class Search(val query: String) : Event
+    data class Open(val person: Person) : Event
+    data class Call(val person: Person, val number: String? = null) : Event
+    data class Text(val person: Person, val number: String? = null) : Event
+    /** An answer to [WhichNumber]; [always] makes it the main one. */
+    data class Use(val number: Detail, val always: Boolean) : Event
+    data object CloseWhich : Event
+    data class MakeMain(val number: Detail) : Event
+    /** Opens a detail in the app for it: an email address, a place on the map, a website. */
+    data class Follow(val detail: Detail) : Event
+    data class Into(val reach: Reach) : Event
+    data class Favourite(val person: Person, val on: Boolean) : Event
+    data class New(val form: Form = Form()) : Event
+    data class Change(val person: Person) : Event
+    data class Save(val form: Form) : Event
+    data class Delete(val person: Person) : Event
+    /** Another picture for the person on the screen, or for the new one in [form]. */
+    data class Picture(val form: Form? = null) : Event
+    data class PickPicture(val camera: Boolean) : Event
+    data class SavePicture(val framing: Framing, val shape: Shape, val everyone: Boolean) : Event
+    data class RemovePicture(val person: Person) : Event
+    data class SplitOff(val entry: Entry) : Event
+    data class Compare(val match: Match) : Event
+    data class Join(val match: Match) : Event
+    data class KeepApart(val match: Match) : Event
+    data class NewGroup(val name: String) : Event
+    data class Choose(val choices: Choices) : Event
+    data class TakeBack(val id: String) : Event
+    data object ReadNotice : Event
+    data object ClearDeeds : Event
+    data object OpenDavx5 : Event
+    data class TryAgain(val module: String) : Event
+}

@@ -1,0 +1,57 @@
+# FreeWill Phone
+
+An app for your contacts, made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. Calls will join it later. Until then it opens your phone and messages apps for them.
+
+It has no internet permission, so nothing leaves your phone through it. It shows and changes the contacts that Android keeps, so whatever syncs them, such as DAVx5, goes on as before.
+
+## What it does
+
+- **Favourites** as large photos, with buttons to call and to text.
+- **People** as a list or a grid, by first or last name, with letters to slide along.
+- **One card for each person**, also when several accounts and apps know them. Small print can say where each detail came from. Join and split cards as you like: every account keeps its own entry.
+- **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
+- **Photos** from the gallery or the camera: move, zoom, turn, mirror, and five shapes.
+- **Undo** for 30 days, whoever made the change.
+- Six themes and eight accent colours, on phones and tablets, upright and sideways.
+
+## What the launcher may do
+
+Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
+
+The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
+
+## The code
+
+`app` is the orchestrator: it starts the modules, passes events to them and handles their errors. Each folder in `modules` is one feature that knows only `contracts`, the words they share.
+
+| Module | Does |
+|---|---|
+| `contacts` | Reads and changes Android's contact storage |
+| `finding` | Finds, sorts and compares people |
+| `editing` | Turns a card into a form, and the form into changes |
+| `photos` | Loads pictures and cuts photos out of them |
+| `drawing` | Draws every page |
+| `links` | Opens other apps |
+| `undo` | Keeps how to take changes back |
+| `settings` | Keeps your choices |
+| `door` | Lets the launcher's messages in |
+| `security` | Checks who asks, and what they may see |
+| `mcp` | Reads and writes the messages |
+| `tools` | Says what the launcher can ask for, and words the answers |
+| `diary` | Lists what the launcher did |
+
+```
+./gradlew test :app:lintRelease :app:assembleRelease
+```
+
+builds and tests everything. `checkRules` runs with it, and fails the build when code uses the network or when a module uses another one. The tests of `drawing` leave a picture of every page in `modules/drawing/build/pages`.
+
+These tests use a real contact storage and **delete every contact**, so run them on an emulator only:
+
+```
+./gradlew :app:connectedReleaseAndroidTest -PwithTests
+```
+
+## License
+
+[GPL-3.0](LICENSE). What it is built from is in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

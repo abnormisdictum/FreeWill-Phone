@@ -1,0 +1,41 @@
+package freewill.tools
+
+import freewill.contracts.Ability
+import freewill.contracts.Kind
+import freewill.contracts.Need
+import freewill.contracts.Theme
+import freewill.contracts.Tool
+
+/** What the launcher can ask this app to do. Which of it, the person decides with one switch for each [Ability]. */
+class Toolbox {
+
+    /** The tools that are switched on, always in the same order. */
+    fun on(abilities: Set<Ability>): List<Tool> = all(abilities).filter { it.ability in abilities }
+
+    /** The tool called [name], also when it is off. */
+    fun find(name: String, abilities: Set<Ability>): Tool? = all(abilities).find { it.name == name }
+
+    private fun all(abilities: Set<Ability>): List<Tool> = listOf(
+        Tool("find_contact", "Find a contact", "Look up a person's numbers, email and relation.", listOf(Need("person", "name, relation or number")), Ability.FIND, looks = true),
+        Tool("find_doubles", "Find doubles", "List people who are in the contacts twice.", emptyList(), Ability.FIND, looks = true),
+        Tool("upcoming_birthdays", "See birthdays", "List the birthdays of the next days.", listOf(Need("days", "how many days ahead", number = true)), Ability.ADDRESSES, looks = true),
+        Tool("add_contact", "Add a contact", "Add a new person to the contacts.", listOf(Need("name", "full name"), Need("number", "phone number, empty if none"), Need("email", "email, empty if none"), Need("account", "account to keep it in, empty for the usual one")), Ability.CHANGE),
+        Tool("change_contact", "Change a contact", "Change one detail of a contact.", PERSON + listOf(Need("field", "what to change", fields(abilities)), Need("old", "value now, empty if none"), Need("new", "new value, empty to remove it")), Ability.CHANGE, destroys = true),
+        Tool("undo_change", "Undo a change", "Take back a change made to the contacts.", listOf(Need("undo_id", "undo_id from the change's answer"), Need("what", "what was done")), Ability.CHANGE, destroys = true),
+        Tool("join_contacts", "Join two contacts", "Show two contacts as one person.", PERSON + listOf(Need("other_id", "id of the second"), Need("other", "the name with that id")), Ability.JOIN),
+        Tool("delete_contact", "Delete a contact", "Delete a person from the contacts.", PERSON, Ability.JOIN, destroys = true),
+        Tool("set_theme", "Change the theme", "Set the theme of this app.", listOf(Need("theme", "the theme", Theme.entries.map { it.name.lowercase() })), Ability.THEME, launcherOnly = true),
+    )
+
+    /** What can be changed: nothing that the launcher may not see. */
+    private fun fields(abilities: Set<Ability>) = FIELDS.filterValues { kind -> SEEN_WITH[kind].let { it == null || it in abilities } }.keys.toList()
+
+    companion object {
+        private val PERSON = listOf(Need("person_id", "id from find_contact"), Need("person", "the name with that id"))
+
+        val FIELDS = mapOf("name" to Kind.NAME, "number" to Kind.NUMBER, "email" to Kind.EMAIL, "relation" to Kind.RELATION, "company" to Kind.COMPANY, "address" to Kind.ADDRESS, "birthday" to Kind.BIRTHDAY, "note" to Kind.NOTE)
+
+        /** The kinds of detail that need a switch of their own. */
+        val SEEN_WITH = mapOf(Kind.ADDRESS to Ability.ADDRESSES, Kind.BIRTHDAY to Ability.ADDRESSES, Kind.DATE to Ability.ADDRESSES, Kind.NOTE to Ability.NOTES)
+    }
+}

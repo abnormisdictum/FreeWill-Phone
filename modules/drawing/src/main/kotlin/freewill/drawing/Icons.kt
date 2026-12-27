@@ -1,0 +1,48 @@
+package freewill.drawing
+
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.unit.dp
+
+/** The icons, drawn as thin lines on a 24 by 24 grid. */
+internal object Icons {
+    val back = icon("M15 5l-7 7 7 7")
+    val right = icon("M9 5l7 7-7 7")
+    val down = icon("M6 9l6 6 6-6")
+    val close = icon("M6 6l12 12M18 6L6 18")
+    val check = icon("M5 12.5l4.5 4.5L19 7")
+    val plus = icon("M12 5v14M5 12h14")
+    val search = icon("M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0zM16 16l5 5")
+    val phone = icon("M6 3h3l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z")
+    val text = icon("M4 5h16v11H9l-5 4z")
+    val video = icon("M5 7h8a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-6a2 2 0 0 1 2 -2zM15 11l6-3v8l-6-3")
+    val mail = icon("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM4 7l8 6 8-6")
+    val pin = icon("M12 21s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM9.5 9a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0z")
+    val globe = icon("M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0zM3.5 12h17M12 3.5c-5 5-5 12 0 17c5-5 5-12 0-17z")
+    val person = icon("M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM4 21c1-5 4-7 8-7s7 2 8 7")
+    val join = icon("M6 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0zM3 21c.8-5 3.5-7 7-7M17 13v8M13 17h8")
+    val star = icon(STAR)
+    val starred = icon(STAR, filled = true)
+    val pencil = icon("M4 20l1-4.5L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500")
+    val sliders = icon("M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0zM7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0z")
+    val turn = icon("M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5")
+    val undo = icon("M5 12a7 7 0 1 0 2-5l-2 2M5 4v5h5")
+    val mirror = icon("M12 3v18M9 7L3 17h6zM15 7l6 10h-6z")
+    val photo = icon("M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2zM7.2 10a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0zM4 18l6-5 3 2 3-3 5 5")
+    val camera = icon("M4 8h4l1.5-3h5L16 8h4v11H4zM8.5 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0z")
+    val grid = icon("M4 4h7v7h-7zM13 4h7v7h-7zM4 13h7v7h-7zM13 13h7v7h-7z")
+    val list = icon("M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01")
+    val sync = icon("M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5")
+
+    /** The launcher's own line. It is always orange. */
+    val wave = icon("M2 12c2 0 2-3 4-3s2.5 8 5 8 2.500-11 5-11 2.500 6 6 6", 2.4f)
+
+    private const val STAR = "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.800 1-5.900L3.500 9.700l5.900-.8z"
+
+    private fun icon(path: String, width: Float = 1.8f, filled: Boolean = false) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(addPathNodes(path), fill = if (filled) SolidColor(Color.Black) else null, stroke = SolidColor(Color.Black), strokeLineWidth = width, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round).build()
+}
