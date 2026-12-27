@@ -25,9 +25,18 @@ import freewill.contracts.Update
 /** Whether the app looks for newer versions of itself. */
 @Composable
 internal fun UpdateChoice(choices: Choices, on: (Event) -> Unit) = Part("Updates") {
-    SwitchRow("Look for new versions", "Once a day, on GitHub. It is the app’s only connection, and nothing is downloaded until you say so", choices.updates, line = false) { on(Event.Choose(choices.copy(updates = it))) }
-    WordButton("Look now", Modifier.fillMaxWidth(), Weight.LINE, Icons.sync) { on(Event.LookForUpdate) }
+    fun look(every: Int) = on(Event.Choose(choices.copy(lookEvery = every, nextLook = 0)))
+    SwitchRow("Look for new versions", "On GitHub, while you use the app. It is the app’s only connection, and nothing is downloaded until you say so", choices.lookEvery > 0) { look(if (it) HOUR else NEVER) }
+    DropDown("How often", TIMES[choices.lookEvery] ?: "Every ${choices.lookEvery} minutes", TIMES.values.toList()) { look(TIMES.keys.elementAt(it)) }
+    WordButton("Look now", Modifier.padding(top = 12.dp).fillMaxWidth(), Weight.LINE, Icons.sync) { on(Event.LookForUpdate) }
 }
+
+private const val NEVER = 0
+private const val HOUR = 60
+private const val DAY = 24 * HOUR
+
+/** How often it can look, in minutes and in words. */
+private val TIMES = mapOf(15 to "Every 15 minutes", 30 to "Every 30 minutes", HOUR to "Every hour") + listOf(2, 4, 8, 16).associate { it * HOUR to "Every $it hours" } + (DAY to "Every day") + (2..5).associate { it * DAY to "Every $it days" } + (NEVER to "Never")
 
 /** Asks above everything else whether to take a newer version. */
 @Composable

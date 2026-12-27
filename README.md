@@ -12,7 +12,7 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 - **WhatsApp, Signal and other apps** on the card. The buttons open those apps.
 - **Photos** from the gallery or the camera: move, zoom, turn, mirror, and five shapes.
 - **Undo** for 30 days, whoever made the change.
-- **Updates** when you want them: it looks once a day, and you install a new version with a tap or leave it for a day. Android only takes an update signed with the same key.
+- **Updates** when you want them: it looks as often as you choose, from every 15 minutes to every 5 days, and you install a new version with a tap or leave it for a day. Android only takes an update signed with the same key.
 - Six themes and eight accent colours, on phones and tablets, upright and sideways.
 
 ## What the launcher may do

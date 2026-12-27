@@ -50,10 +50,10 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     /** The app came to the front. Android may have been told something else about it meanwhile. */
-    fun shown() {
-        run { begin(screens.mayUseContacts) }
-        run { updates.lookDaily() }
-    }
+    fun shown() { run { begin(screens.mayUseContacts) } }
+
+    /** Looks for a newer version of this app, if it is time to. */
+    fun lookForUpdate() { run { updates.lookWhenDue() } }
 
     /** Shows the contacts as soon as they may be read, or the way to allow that. */
     private fun begin(allowed: Boolean) {

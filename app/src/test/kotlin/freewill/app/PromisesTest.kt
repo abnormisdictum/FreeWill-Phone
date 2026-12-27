@@ -21,7 +21,7 @@ class PromisesTest {
     @Test fun `it can only reach the contacts, and GitHub for its own updates`() =
         assertEquals(setOf("READ_CONTACTS", "WRITE_CONTACTS", "INTERNET", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION").map { "android.permission.$it" }.toSet(), all.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }.toSet())
 
-    @Test fun `it never looks for updates unasked`() = assertFalse(Choices().updates)
+    @Test fun `it never looks for updates unasked`() = assertEquals(0, Choices().lookEvery)
 
     @Test fun `the door for the launcher is closed at first, and is the only one`() {
         val open = all.providers.orEmpty().filter { it.exported }

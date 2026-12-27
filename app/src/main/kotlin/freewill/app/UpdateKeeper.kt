@@ -10,12 +10,13 @@ import kotlinx.coroutines.flow.update
 /** Keeps this app new: the GitHub module asks and downloads, the releases module reads the answer, the installer hands the file to Android. [choose] keeps the person's choices. */
 class UpdateKeeper(private val modules: Modules, private val view: MutableStateFlow<View>, private val choose: (Choices) -> Unit) {
 
-    /** Looks once a day, if the person wants that. Without a connection it is tried again an hour later, and nothing is said. */
-    suspend fun lookDaily() {
+    /** Looks when it is time to, as often as the person chose. Without a connection it is tried again within the hour, and nothing is said. */
+    suspend fun lookWhenDue() {
         val choices = modules.choices()
-        if (!choices.updates || view.value.update != null || choices.nextLook - System.currentTimeMillis() in 1..DAY_MS) return
-        rest(HOUR_MS)
-        try { if (!look()) rest(DAY_MS) } catch (_: Problem) { }
+        val wait = choices.lookEvery * MINUTE_MS
+        if (wait == 0L || view.value.update != null || choices.nextLook - System.currentTimeMillis() in 1..maxOf(wait, DAY_MS)) return
+        rest(minOf(wait, HOUR_MS))
+        try { if (!look()) rest(wait) } catch (_: Problem) { }
     }
 
     /** Asks GitHub for a newer version, and shows it if there is one. */
@@ -52,7 +53,8 @@ class UpdateKeeper(private val modules: Modules, private val view: MutableStateF
     private fun rest(time: Long) = choose(modules.choices().copy(nextLook = System.currentTimeMillis() + time))
 
     private companion object {
-        const val HOUR_MS = 60 * 60_000L
+        const val MINUTE_MS = 60_000L
+        const val HOUR_MS = 60 * MINUTE_MS
         const val DAY_MS = 24 * HOUR_MS
     }
 }

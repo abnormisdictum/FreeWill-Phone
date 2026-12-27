@@ -21,7 +21,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import freewill.contracts.Event
 import freewill.contracts.Release
+import org.junit.Assert.assertEquals
 import freewill.contracts.Update
 
 /** Draws pages and keeps the pictures in build/pages to look at. Each kind of window has a class of its own, so that they run side by side. */
@@ -61,6 +65,19 @@ class UpdateTest : Pages() {
     @Test fun `asks, shows how far it is, and says what went wrong`() {
         val release = Release("0.2.0", "", 3_400_000, "")
         cards(listOf(Update(release), Update(release, percent = 42), Update(release, problem = "Your phone blocked the update.")))
+    }
+
+    @Test fun `looks every hour once it is on, as often as the person likes, or never`() {
+        var choices by mutableStateOf(Choices(nextLook = 9))
+        rule.setContent { Themed(View(), { _, _ -> null }) { Column { UpdateChoice(choices) { choices = (it as Event.Choose).choices } } } }
+        rule.onNodeWithText("Look for new versions").performClick()
+        assertEquals(Choices(lookEvery = 60, nextLook = 0), choices)
+        rule.onNodeWithText("Every hour").performClick()
+        rule.onNodeWithText("Every 5 days").performClick()
+        assertEquals(5 * 24 * 60, choices.lookEvery)
+        rule.onNodeWithText("Every 5 days").performClick()
+        rule.onNodeWithText("Never").performClick()
+        assertEquals(0, choices.lookEvery)
     }
 }
 

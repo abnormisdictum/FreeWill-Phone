@@ -8,8 +8,13 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import freewill.contracts.Event
 import freewill.drawing.FreeWillScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The one screen. It draws what there is to see and passes on what the person does. */
 class MainActivity : ComponentActivity() {
@@ -24,6 +29,8 @@ class MainActivity : ComponentActivity() {
             BackHandler(view.trail.size > 1) { app.orchestrator.on(Event.Back) }
             FreeWillScreen(view, app::photo, app.orchestrator::on)
         }
+        // As long as this is in front, it is time to look every now and then.
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) { while (true) { app.orchestrator.lookForUpdate(); delay(60_000) } } }
         if (savedInstanceState == null) receive(intent)
     }
 
