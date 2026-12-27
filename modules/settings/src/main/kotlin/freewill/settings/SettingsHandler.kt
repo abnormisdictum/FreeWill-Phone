@@ -28,6 +28,8 @@ class SettingsHandler(context: Context) {
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
         launcherIn = lines("launcherIn").map(::place).toSet(),
         secret = lines("secret").mapNotNull(String::toLongOrNull).toSet(),
+        updates = store.getBoolean("updates", false),
+        nextLook = store.getLong("nextLook", 0),
     )
 
     fun write(choices: Choices) = store.edit().run {
@@ -45,6 +47,8 @@ class SettingsHandler(context: Context) {
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
         putStringSet("launcherIn", choices.launcherIn.map(::text).toSet())
         putStringSet("secret", choices.secret.map(Long::toString).toSet())
+        putBoolean("updates", choices.updates)
+        putLong("nextLook", choices.nextLook)
         apply()
     }
 

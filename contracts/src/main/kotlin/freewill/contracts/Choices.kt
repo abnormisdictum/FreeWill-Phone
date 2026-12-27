@@ -34,6 +34,9 @@ data class Choices(
     val launcherIn: Set<Place> = emptySet(),
     /** The entries of the people that the launcher never hears of. */
     val secret: Set<Long> = emptySet(),
+    /** Whether it looks on GitHub for a newer version of itself, and when it does so next. */
+    val updates: Boolean = false,
+    val nextLook: Long = 0,
 ) {
     fun shapeOf(person: Person) = person.entries.firstNotNullOfOrNull { shapes[it.id] } ?: shape
     fun isSecret(person: Person) = person.entries.any { it.id in secret }

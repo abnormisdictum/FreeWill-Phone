@@ -3,6 +3,7 @@ package freewill.drawing
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,6 +21,8 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import freewill.contracts.Release
+import freewill.contracts.Update
 
 /** Draws pages and keeps the pictures in build/pages to look at. Each kind of window has a class of its own, so that they run side by side. */
 @RunWith(RobolectricTestRunner::class)
@@ -35,6 +38,11 @@ abstract class Pages {
         views.forEach { (name, view) -> now = view; keep(name) }
     }
 
+    protected fun cards(updates: List<Update>) {
+        rule.setContent { Themed(View(), { _, _ -> null }) { Column { updates.forEach { UpdateCard(it) {} } } } }
+        keep("update")
+    }
+
     private fun keep(name: String) {
         repeat(2) { rule.waitForIdle(); Thread.sleep(60) } // photos come from another thread
         rule.waitForIdle()
@@ -44,6 +52,15 @@ abstract class Pages {
             root.draw(Canvas(picture))
             File("build/pages").apply { mkdirs() }.resolve("$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+    }
+}
+
+/** A dialog has a window of its own, so its card is drawn by itself. */
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xhdpi")
+class UpdateTest : Pages() {
+    @Test fun `asks, shows how far it is, and says what went wrong`() {
+        val release = Release("0.2.0", "", 3_400_000, "")
+        cards(listOf(Update(release), Update(release, percent = 42), Update(release, problem = "Your phone blocked the update.")))
     }
 }
 

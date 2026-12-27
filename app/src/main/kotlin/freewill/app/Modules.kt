@@ -8,6 +8,7 @@ import freewill.contracts.View
 import freewill.diary.Diary
 import freewill.editing.Editing
 import freewill.finding.Finding
+import freewill.github.GitHub
 import freewill.links.Links
 import freewill.mcp.Mcp
 import freewill.photos.Photos
@@ -16,6 +17,8 @@ import freewill.settings.SettingsHandler
 import freewill.tools.Telling
 import freewill.tools.Toolbox
 import freewill.undo.UndoStore
+import freewill.updates.Installer
+import freewill.updates.Releases
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,6 +38,9 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val security = slot("Security") { Security(context) }
     val toolbox = slot("Tools") { Toolbox() }
     val telling = slot("Answers") { Telling() }
+    val github = slot("GitHub") { GitHub() }
+    val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "FreeWill-Phone-$version.apk" } }
+    val installer = slot("Installer") { Installer(context) }
     val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, abilities()) } }, { toolbox.use { it.on(abilities()) } }, run) }
 
     fun tryAgain(name: String) = slots.first { it.name == name }.tryAgain()
@@ -45,4 +51,9 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     private fun abilities() = choices().abilities
 
     private fun <M : Any> slot(name: String, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, make).also(slots::add)
+
+    private companion object {
+        /** Where new versions of this app come from. */
+        const val REPOSITORY = "abnormisdictum/FreeWill-Phone"
+    }
 }
