@@ -64,6 +64,12 @@ class Photos(private val context: Context) {
     /** Keeps [picture] until the new person is saved. Gives where it is. */
     fun hold(picture: ByteArray): String = Uri.fromFile(File(folder(), "new-${System.nanoTime()}.jpg").apply { writeBytes(picture) }).toString()
 
+    /** Keeps a picture that another app sent, made anew, as that app lets it be seen only for a moment. */
+    fun bring(from: String): String {
+        val picture = decode(from, 2 * SIDE) ?: throw Problem("That picture can't be opened.")
+        return hold(ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }.toByteArray())
+    }
+
     /** What was held at [where]. */
     fun held(where: String): ByteArray = File(requireNotNull(Uri.parse(where).path)).readBytes()
 

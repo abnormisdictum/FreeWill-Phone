@@ -3,11 +3,9 @@ package freewill.settings
 import android.content.Context
 import android.content.SharedPreferences
 import freewill.contracts.Ability
-import freewill.contracts.Accent
 import freewill.contracts.Choices
 import freewill.contracts.Place
 import freewill.contracts.Shape
-import freewill.contracts.Theme
 
 /** Keeps the person's choices on the phone. */
 class SettingsHandler(context: Context) {
@@ -28,6 +26,8 @@ class SettingsHandler(context: Context) {
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
         launcherIn = lines("launcherIn").map(::place).toSet(),
         secret = lines("secret").mapNotNull(String::toLongOrNull).toSet(),
+        order = store.getString("order", null).orEmpty().split(' ').mapNotNull(String::toLongOrNull),
+        away = lines("away").mapNotNull(String::toLongOrNull).toSet(),
         lookEvery = store.getInt("lookEvery", 0),
         nextLook = store.getLong("nextLook", 0),
     )
@@ -47,6 +47,8 @@ class SettingsHandler(context: Context) {
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
         putStringSet("launcherIn", choices.launcherIn.map(::text).toSet())
         putStringSet("secret", choices.secret.map(Long::toString).toSet())
+        putString("order", choices.order.joinToString(" "))
+        putStringSet("away", choices.away.map(Long::toString).toSet())
         putInt("lookEvery", choices.lookEvery)
         putLong("nextLook", choices.nextLook)
         apply()

@@ -34,10 +34,23 @@ data class Choices(
     val launcherIn: Set<Place> = emptySet(),
     /** The entries of the people that the launcher never hears of. */
     val secret: Set<Long> = emptySet(),
+    /** The favourites in the person's own order, by one of their entries. The others come after them. */
+    val order: List<Long> = emptyList(),
+    /** The entries of the people who were hidden one by one. */
+    val away: Set<Long> = emptySet(),
     /** After how many minutes it looks on GitHub for a newer version of itself again; 0 is never. And when it does so next. */
     val lookEvery: Int = 0,
     val nextLook: Long = 0,
 ) {
     fun shapeOf(person: Person) = person.entries.firstNotNullOfOrNull { shapes[it.id] } ?: shape
     fun isSecret(person: Person) = person.entries.any { it.id in secret }
+    fun isAway(person: Person) = person.entries.any { it.id in away }
+
+    /** The same choices once entries have new numbers, as Android gives them when they are moved or put back. */
+    fun followed(numbers: Map<Long, Long>) = copy(
+        shapes = shapes + shapes.mapNotNull { (entry, shape) -> numbers[entry]?.let { it to shape } },
+        secret = secret + secret.mapNotNull(numbers::get),
+        order = order.map { numbers[it] ?: it },
+        away = away + away.mapNotNull(numbers::get),
+    )
 }

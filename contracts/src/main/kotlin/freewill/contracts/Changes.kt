@@ -5,8 +5,8 @@ data class Edit(val entry: Long, val old: Detail?, val new: Detail?) {
     val reversed get() = Edit(entry, new, old)
 }
 
-/** An entry as it was, with everything Android kept in it, so that it can be put back. [content] is for the contacts module alone. */
-data class Kept(val name: String, val content: String)
+/** The [entry] as it was, with everything Android kept in it, so that it can be put back. [content] is for the contacts module alone. */
+data class Kept(val name: String, val content: String, val entry: Long = 0)
 
 /** How to take something back. */
 sealed interface Undoing {
@@ -15,6 +15,9 @@ sealed interface Undoing {
 
     /** Put back what was deleted. */
     data class PutBack(val entries: List<Kept>) : Undoing
+
+    /** Take [added] out and put [kept] back where it was, on one card with the entries [beside] it. */
+    data class Return(val added: Long, val kept: Kept, val beside: List<Long>) : Undoing
 
     /** Make these edits, which reverse others. */
     data class Change(val edits: List<Edit>) : Undoing

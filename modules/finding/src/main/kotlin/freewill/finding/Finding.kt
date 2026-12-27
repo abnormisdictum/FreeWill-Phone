@@ -16,12 +16,15 @@ class Finding {
     /** The people that the list shows, in order. */
     fun shown(contacts: Contacts, choices: Choices, filter: Filter, query: String = ""): List<Person> = sorted(contacts.people.filter { isShown(it, contacts, choices) && passes(it, filter) && fits(it, query) }, choices.byLast)
 
+    /** The favourites whom the list shows, in the person's own order. New ones come last. */
+    fun favourites(contacts: Contacts, choices: Choices): List<Person> = shown(contacts, choices, Filter.Everyone).filter { it.favourite }.sortedBy { person -> choices.order.indexOfFirst(person::has).let { if (it < 0) choices.order.size else it } }
+
     /** Under which letter each of [people] stands. */
     fun letters(people: List<Person>, byLast: Boolean): List<String> = people.map { letter(nameIn(it, byLast)) }
 
-    /** Someone is hidden when everything known about them is in hidden places. */
+    /** Someone is hidden when the person hid them, or when everything known about them is in hidden places. */
     private fun isShown(person: Person, contacts: Contacts, choices: Choices): Boolean =
-        person.entries.any { it.place !in choices.hidden } && (choices.onlyInApps || !contacts.onlyInApps(person))
+        !choices.isAway(person) && person.entries.any { it.place !in choices.hidden } && (choices.onlyInApps || !contacts.onlyInApps(person))
 
     private fun passes(person: Person, filter: Filter) = when (filter) {
         Filter.Everyone -> true

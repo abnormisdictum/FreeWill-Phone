@@ -38,6 +38,16 @@ class ContractsTest {
         listOf(Kind.NUMBER to "none", Kind.EMAIL to "sam", Kind.BIRTHDAY to "soon", Kind.NAME to "Sam\n", Kind.COMPANY to "x".repeat(501)).forEach { (kind, value) -> assertNotNull(value.take(9), fault(kind, value)) }
     }
 
+    @Test fun `what was chosen for someone stays with them when their entry gets a new number`() {
+        val before = Choices(shapes = mapOf(1L to Shape.LEAF), secret = setOf(1L, 2L), order = listOf(3L, 1L), away = setOf(1L))
+        val after = before.followed(mapOf(1L to 9L))
+        val moved = Person(5, "k", "Sam", entries = listOf(Entry(9, Place(), "Sam")))
+        assertEquals(Shape.LEAF, after.shapeOf(moved))
+        assertTrue(after.isSecret(moved) && after.isAway(moved))
+        assertEquals(listOf(3L, 9L), after.order)
+        assertEquals(before, before.followed(mapOf(7L to 8L)))
+    }
+
     @Test fun `a picture always fills its window`() {
         assertEquals(Framing(zoom = 1f, x = .5f, y = 0f), Framing(zoom = 1f, x = 9f, y = 9f).kept(200, 100))
         assertEquals(Framing(zoom = 1f, x = 0f, y = .5f, turns = 1), Framing(zoom = 1f, x = 9f, y = 9f, turns = 1).kept(200, 100))

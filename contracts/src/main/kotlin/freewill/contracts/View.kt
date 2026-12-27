@@ -1,6 +1,6 @@
 package freewill.contracts
 
-enum class Page { WELCOME, FAVOURITES, PEOPLE, PERSON, SOURCES, JOIN, ADD_TO, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, LOOK, LAUNCHER, DEEDS, UNDO }
+enum class Page { WELCOME, FAVOURITES, PEOPLE, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO }
 
 /** Whom the list shows: everyone, those in one account, or those in one group. */
 sealed interface Filter {
@@ -58,6 +58,10 @@ data class View(
     val extra: Form? = null,
     /** The picture being cut out, or nothing before one was chosen. */
     val picture: String = "",
+    /** The entries of the person on the screen that have a photo, such as those of other apps. */
+    val pictured: List<Entry> = emptyList(),
+    /** A picture that another app sent, until it is clear whose it is. */
+    val sent: String = "",
     val which: WhichNumber? = null,
     val deeds: List<Deed> = emptyList(),
     val undos: List<Undo> = emptyList(),
@@ -100,7 +104,13 @@ sealed interface Event {
     data class Picture(val form: Form? = null) : Event
     data class PickPicture(val camera: Boolean) : Event
     data class SavePicture(val framing: Framing, val shape: Shape, val everyone: Boolean) : Event
+    /** Takes the photo that [entry] has, to cut it out anew. */
+    data class PictureOf(val entry: Entry) : Event
     data class RemovePicture(val person: Person) : Event
+    data class Move(val person: Person, val entry: Entry, val to: Place) : Event
+    data class Hide(val person: Person, val on: Boolean) : Event
+    data class Share(val person: Person) : Event
+    data class JoinWith(val person: Person) : Event
     data class SplitOff(val entry: Entry) : Event
     data class Compare(val match: Match) : Event
     data class Join(val match: Match) : Event

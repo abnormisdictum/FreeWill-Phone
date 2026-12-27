@@ -127,13 +127,14 @@ private fun PageOnScreen(view: View, drafts: Drafts, on: (Event) -> Unit) {
             Page.FAVOURITES -> Framed(view, on) { FavouritesPage(view, on) }
             Page.PEOPLE, Page.PERSON -> Framed(view, on) { if (twoPanes) PeopleAndPerson(view, drafts, on) else PeoplePage(view, drafts, on) }
             Page.SOURCES -> SourcesPage(view, on)
-            Page.JOIN, Page.ADD_TO -> ChoosePage(view, drafts, on)
+            Page.JOIN, Page.ADD_TO, Page.PHOTO_FOR -> ChoosePage(view, drafts, on)
             Page.SAME -> SamePage(view, on)
             Page.DOUBLES -> DoublesPage(view, on)
             Page.FORM -> FormPage(view, drafts, on)
             Page.PHOTO -> PhotoPage(view, drafts, on)
             Page.SHOWN -> ShownPage(view, on)
             Page.ACCOUNTS -> AccountsPage(view, on)
+            Page.HIDDEN -> HiddenPage(view, on)
             Page.LOOK -> LookPage(view, on)
             Page.LAUNCHER -> LauncherPage(view, on)
             Page.DEEDS -> DeedsPage(view, on)

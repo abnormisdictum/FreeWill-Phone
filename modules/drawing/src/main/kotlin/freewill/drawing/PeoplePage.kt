@@ -2,7 +2,7 @@ package freewill.drawing
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -74,7 +74,7 @@ internal fun PeoplePage(view: View, drafts: Drafts, on: (Event) -> Unit) = Colum
         RoundButton(Icons.plus, "New person", colours.accent, colours.onAccent) { on(Event.New()) }
     }
     if (!low) Filters(view, on)
-    PeopleList(view, on)
+    PeopleList(view, on = on)
 }
 
 @Composable
@@ -100,7 +100,7 @@ private fun Filters(view: View, on: (Event) -> Unit) {
 
 /** The people as the person wants them: a list or a grid, with the letters at the right. */
 @Composable
-internal fun PeopleList(view: View, on: (Event) -> Unit) {
+internal fun PeopleList(view: View, menu: Boolean = true, on: (Event) -> Unit) {
     val people = view.shown
     if (people.isEmpty()) return Text(if (view.contacts == null) "" else if (view.query.isNotEmpty()) "Nobody fits “${view.query}”." else "Nobody here yet.", style = Type.body, color = LocalPalette.current.soft)
     val letters = view.letters
@@ -112,7 +112,7 @@ internal fun PeopleList(view: View, on: (Event) -> Unit) {
                     val state = rememberLazyGridState()
                     LaunchedEffect(under) { under?.let { state.scrollToItem(letters.indexOf(it)) } }
                     LazyVerticalGrid(GridCells.Adaptive(96.dp), state = state, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        items(people, key = Person::id) { GridPerson(it, view, on) }
+                        items(people, key = Person::id) { GridPerson(it, view, menu, on) }
                     }
                 } else {
                     val rows = remember(people, letters) { rowsOf(people, letters) }
@@ -122,7 +122,7 @@ internal fun PeopleList(view: View, on: (Event) -> Unit) {
                         items(rows, key = Listed::key) { row ->
                             when (row) {
                                 is Listed.Letter -> Text(row.letter, Modifier.semantics { heading() }, style = Type.letter, color = LocalPalette.current.accent)
-                                is Listed.Someone -> PersonRow(row.person, view, on)
+                                is Listed.Someone -> PersonRow(row.person, view, menu, on)
                             }
                         }
                     }
@@ -145,20 +145,24 @@ private sealed interface Listed {
 private fun rowsOf(people: List<Person>, letters: List<String>): List<Listed> = people.flatMapIndexed { at, person -> if (at == 0 || letters[at] != letters[at - 1]) listOf(Listed.Letter(letters[at]), Listed.Someone(person)) else listOf(Listed.Someone(person)) }
 
 @Composable
-private fun PersonRow(person: Person, view: View, on: (Event) -> Unit) {
+private fun PersonRow(person: Person, view: View, menu: Boolean, on: (Event) -> Unit) {
     val here = LocalRoom.current.twoPanes && view.current?.id == person.id
     val colours = LocalPalette.current
+    var held by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(ROUND).background(if (here) colours.tint else Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
-        PersonLine(person, view, Modifier.weight(1f)) { on(Event.Open(person)) }
+        Box(Modifier.weight(1f)) {
+            PersonLine(person, view, Modifier.fillMaxWidth(), onHold = { held = true }.takeIf { menu }) { on(Event.Open(person)) }
+            PersonMenu(person, view, held, { held = false }, on)
+        }
         if (view.canCall && person.numbers.isNotEmpty()) RoundButton(Icons.phone, "Call ${person.name}", front = colours.accent) { on(Event.Call(person)) }
     }
 }
 
 /** Someone in one line: photo, name, and the accounts they are in. */
 @Composable
-internal fun PersonLine(person: Person, view: View, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun PersonLine(person: Person, view: View, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     val colours = LocalPalette.current
-    Row(modifier.heightIn(min = 54.dp).clickable(onClick = onClick).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(modifier.heightIn(min = 54.dp).combinedClickable(onLongClickLabel = "More", onLongClick = onHold, onClick = onClick).padding(vertical = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         if (view.choices.photos) Portrait(person, 50.dp, view.choices.shapeOf(person))
         Column {
             Text(if (view.choices.byLast) person.listed else person.name, style = Type.strong, color = colours.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -171,7 +175,14 @@ internal fun PersonLine(person: Person, view: View, modifier: Modifier = Modifie
 internal fun placesOf(person: Person, view: View): String = person.entries.mapNotNull { view.contacts?.account(it.place) }.let { all -> all.filter { it.own }.ifEmpty { all } }.map { it.label }.distinct().joinToString()
 
 @Composable
-private fun GridPerson(person: Person, view: View, on: (Event) -> Unit) = Column(Modifier.clip(ROUND).clickable { on(Event.Open(person)) }.padding(4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+private fun GridPerson(person: Person, view: View, menu: Boolean, on: (Event) -> Unit) = Box {
+    var held by remember { mutableStateOf(false) }
+    GridCard(person, view, Modifier.clip(ROUND).combinedClickable(onLongClickLabel = "More", onLongClick = { held = true }.takeIf { menu }) { on(Event.Open(person)) })
+    PersonMenu(person, view, held, { held = false }, on)
+}
+
+@Composable
+private fun GridCard(person: Person, view: View, modifier: Modifier) = Column(modifier.padding(4.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
     if (view.choices.photos) BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Portrait(person, maxWidth.coerceAtMost(120.dp), view.choices.shapeOf(person)) }
     Text(if (view.choices.byLast) person.listed.substringBefore(", ") else person.short, style = Type.heading.copy(fontSize = 15.sp), color = LocalPalette.current.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
 }
@@ -225,10 +236,10 @@ internal fun PeopleAndPerson(view: View, drafts: Drafts, on: (Event) -> Unit) = 
 internal fun ChoosePage(view: View, drafts: Drafts, on: (Event) -> Unit) = Column(Modifier.fillMaxSize().padding(horizontal = 24.dp), Arrangement.spacedBy(12.dp)) {
     val joining = view.page == Page.JOIN
     BackRow(if (joining) view.current?.name.orEmpty() else "People") { on(Event.Back) }
-    Title(if (joining) "Join with whom?" else "Add to whom?")
-    if (!joining) WordButton("New person", Modifier.fillMaxWidth(), icon = Icons.plus) { on(Event.New(view.extra ?: Form())) }
+    Title(if (joining) "Join with whom?" else if (view.page == Page.PHOTO_FOR) "Whose photo is this?" else "Add to whom?")
+    if (view.page == Page.ADD_TO) WordButton("New person", Modifier.fillMaxWidth(), icon = Icons.plus) { on(Event.New(view.extra ?: Form())) }
     Field("", drafts.search.value.orEmpty(), hint = "Search") { drafts.search.value = it.ifEmpty { null }; on(Event.Search(it)) }
-    PeopleList(if (joining) view.only { it.id != view.current?.id } else view.only { true }, on)
+    PeopleList(if (joining) view.only { it.id != view.current?.id } else view.only { true }, menu = false, on = on)
 }
 
 /** The view with those people alone for whom [fits] holds, and without buttons to call. */
@@ -244,7 +255,7 @@ fun PickScreen(view: View, kind: Kind?, photos: (String, Int) -> Bitmap?, on: (E
         if (!view.allowed) WordButton("Allow contacts", Modifier.fillMaxWidth()) { on(Event.Allow) }
         var search by remember { mutableStateOf("") }
         Field("", search, hint = "Search") { search = it; on(Event.Search(it)) }
-        PeopleList(view.only { kind == null || it.all(kind).isNotEmpty() }) { event ->
+        PeopleList(view.only { kind == null || it.all(kind).isNotEmpty() }, menu = false) { event ->
             if (event is Event.Open) event.person.let { person -> if (kind == null) picked(person, null) else person.all(kind).singleOrNull()?.let { picked(person, it) } ?: run { several = person } }
         }
     }

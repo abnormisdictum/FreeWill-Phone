@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.AggregationExceptions
 import android.provider.ContactsContract.CommonDataKinds.Event
+import android.provider.ContactsContract.CommonDataKinds.Photo
 import android.provider.ContactsContract.Contacts as Cards
 import android.provider.ContactsContract.Data
 import android.provider.ContactsContract.Groups
@@ -88,6 +89,12 @@ internal class Reader(private val context: Context) {
     private fun apart(): Set<Pair<Long, Long>> = ask(AggregationExceptions.CONTENT_URI, arrayOf(AggregationExceptions.RAW_CONTACT_ID1, AggregationExceptions.RAW_CONTACT_ID2), "${AggregationExceptions.TYPE}=${AggregationExceptions.TYPE_KEEP_SEPARATE}") {
         minOf(it.getLong(0), it.getLong(1)) to maxOf(it.getLong(0), it.getLong(1))
     }.toSet()
+
+    /** The numbers of the entries that have a photo. */
+    fun pictured(): Set<Long> = ask(Data.CONTENT_URI, arrayOf(Data.RAW_CONTACT_ID), "${Data.MIMETYPE}='${Photo.CONTENT_ITEM_TYPE}' AND ${Photo.PHOTO} IS NOT NULL") { it.getLong(0) }.toSet()
+
+    /** The photo of [entry] as Android keeps it for lists. */
+    fun smallPicture(entry: Long): ByteArray? = ask(Data.CONTENT_URI, arrayOf(Photo.PHOTO), "${Data.RAW_CONTACT_ID}=$entry AND ${Data.MIMETYPE}='${Photo.CONTENT_ITEM_TYPE}' AND ${Photo.PHOTO} IS NOT NULL") { it.getBlob(0) }.firstOrNull()
 
     private fun <T : Any> ask(where: Uri, columns: Array<String>, which: String? = null, read: (Cursor) -> T): List<T> = context.contentResolver.ask(where, columns, which, read)
 }

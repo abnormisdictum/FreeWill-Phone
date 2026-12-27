@@ -14,7 +14,7 @@ class UndoStoreTest {
 
     @Test fun `keeps every kind of undoing as it was`() {
         listOf(
-            Undoing.Remove(listOf(1, 2)), Undoing.PutBack(listOf(Kept("Sam", "{\"a\":1}"))), Undoing.Bind(listOf(1L to 2L), false),
+            Undoing.Remove(listOf(1, 2)), Undoing.PutBack(listOf(Kept("Sam", "{\"a\":1}", 3))), Undoing.Return(4, Kept("Sam", "{}", 3), listOf(5, 6)), Undoing.Bind(listOf(1L to 2L), false),
             Undoing.Change(listOf(Edit(1, Detail(Kind.NUMBER, "1", "Mobile"), null), Edit(1, null, Detail(Kind.EMAIL, "a@b")))),
         ).forEach { how -> assertEquals(how, store.find(store.keep("It", how))?.how) }
     }

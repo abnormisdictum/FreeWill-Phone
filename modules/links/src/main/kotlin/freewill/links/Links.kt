@@ -5,9 +5,11 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.ContactsContract.Contacts
 import android.provider.ContactsContract.Data
 import freewill.contracts.Detail
 import freewill.contracts.Kind
+import freewill.contracts.Person
 import freewill.contracts.Problem
 import freewill.contracts.Reach
 
@@ -30,6 +32,12 @@ class Links(private val context: Context) {
 
     /** Opens the chat or call in the app that added it. */
     fun into(reach: Reach) = open(Intent(Intent.ACTION_VIEW).setDataAndType(ContentUris.withAppendedId(Data.CONTENT_URI, reach.id), reach.mark), "${reach.app} isn't here any more.")
+
+    /** Hands the card to an app that the person chooses. */
+    fun share(person: Person) {
+        val card = Intent(Intent.ACTION_SEND).setType("text/x-vcard").putExtra(Intent.EXTRA_STREAM, Uri.withAppendedPath(Contacts.CONTENT_VCARD_URI, person.key)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        open(Intent.createChooser(card, person.name).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "There is no app here to share with.")
+    }
 
     fun openDavx5() = open(davx5() ?: throw Problem("DAVx5 isn't on this phone."), "DAVx5 isn't on this phone.")
 
