@@ -21,8 +21,8 @@ class ToolsTest {
     @Test fun `names only what is switched on`() {
         assertEquals(emptyList<Tool>(), toolbox.on(emptySet()))
         assertEquals(listOf("find_contact", "find_doubles"), toolbox.on(setOf(Ability.FIND)).map { it.name })
-        assertEquals(9, toolbox.on(Ability.entries.toSet()).size)
-        assertEquals(setOf("find_contact", "find_doubles", "upcoming_birthdays"), toolbox.on(Ability.entries.toSet()).filter { it.looks }.map { it.name }.toSet())
+        assertEquals(18, toolbox.on(Ability.entries.toSet()).size)
+        assertEquals(setOf("missed_calls", "recent_calls", "list_sims", "find_contact", "find_doubles", "upcoming_birthdays"), toolbox.on(Ability.entries.toSet()).filter { it.looks }.map { it.name }.toSet())
     }
 
     @Test fun `what may not be seen can't be changed either`() {

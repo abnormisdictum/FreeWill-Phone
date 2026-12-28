@@ -24,6 +24,7 @@ class SettingsHandler(context: Context) {
         onlyInApps = store.getBoolean("onlyInApps", false),
         newIn = store.getString("newIn", null)?.let(::place),
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
+        callDays = store.getInt("callDays", Choices().callDays),
         launcherIn = lines("launcherIn").map(::place).toSet(),
         secret = lines("secret").mapNotNull(String::toLongOrNull).toSet(),
         order = store.getString("order", null).orEmpty().split(' ').mapNotNull(String::toLongOrNull),
@@ -46,6 +47,7 @@ class SettingsHandler(context: Context) {
         putBoolean("onlyInApps", choices.onlyInApps)
         putString("newIn", choices.newIn?.let(::text))
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
+        putInt("callDays", choices.callDays)
         putStringSet("launcherIn", choices.launcherIn.map(::text).toSet())
         putStringSet("secret", choices.secret.map(Long::toString).toSet())
         putString("order", choices.order.joinToString(" "))

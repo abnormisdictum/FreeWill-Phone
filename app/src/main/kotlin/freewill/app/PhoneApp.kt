@@ -18,7 +18,7 @@ class PhoneApp : Application(), Answerer, CallListener {
     val screens by lazy { Screens(this) }
     val modules: Modules by lazy { Modules(this, view) { tool, values -> desk.run(tool, values) } }
     private val changer by lazy { Changer(modules) { numbers -> keep(modules.choices().followed(numbers)) } }
-    private val desk = LauncherDesk({ modules }, { changer }) { choices -> view.update { it.copy(choices = choices) } }
+    private val desk = LauncherDesk({ modules }, { changer }, LauncherCalls({ modules }) { view.value.calls }) { choices -> view.update { it.copy(choices = choices) } }
     val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens).also(Orchestrator::start) }
 
     override fun onCreate() {

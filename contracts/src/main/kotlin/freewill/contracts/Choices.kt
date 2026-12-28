@@ -8,8 +8,8 @@ enum class Accent { GREEN, TEAL, BLUE, VIOLET, BERRY, RED, GOLD, SLATE }
 /** How a photo is cut out on the screen. The photo itself stays square. */
 enum class Shape { CIRCLE, ROUNDED, SQUARE, ARCH, LEAF }
 
-/** What the launcher may do here, each with a switch of its own. */
-enum class Ability { FIND, ADDRESSES, NOTES, CHANGE, JOIN, THEME }
+/** What the launcher may do here, each with a switch of its own. Those [ofCalls] work only while this is the phone app. */
+enum class Ability(val ofCalls: Boolean = false) { MISSED(true), HISTORY(true), SIMS(true), CALL(true), ANSWER(true), HANG_UP(true), BLOCK(true), FIND, ADDRESSES, NOTES, CHANGE, JOIN, THEME }
 
 /** Everything the person chose in settings. */
 data class Choices(
@@ -30,6 +30,8 @@ data class Choices(
     val newIn: Place? = null,
     /** What the launcher may do. Nothing until the person says so. */
     val abilities: Set<Ability> = emptySet(),
+    /** How many days back the launcher may look in the calls. */
+    val callDays: Int = 30,
     /** Where the launcher may look. */
     val launcherIn: Set<Place> = emptySet(),
     /** The entries of the people that the launcher never hears of. */

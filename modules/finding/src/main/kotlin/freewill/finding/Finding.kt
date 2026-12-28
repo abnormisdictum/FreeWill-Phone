@@ -48,13 +48,13 @@ class Finding {
 
     /**
      * Whom [said] can mean, the closest kind of match alone: the exact name before a part of it, before one
-     * that sounds alike. What they are to the owner ("my brother") and their number find them too.
+     * that sounds alike, unless [bySound] is off. What they are to the owner ("my brother") and their number find them too.
      */
-    fun find(said: String, people: List<Person>): List<Person> {
+    fun find(said: String, people: List<Person>, bySound: Boolean = true): List<Person> {
         val wanted = simple(said).removePrefix("my ")
         if (wanted.isEmpty()) return emptyList()
         if (isNumber(said)) return people.filter { person -> person.numbers.any { same(Kind.NUMBER, it.value, said) } }
-        val ranked = people.mapNotNull { person -> rank(wanted, person)?.let { it to person } }
+        val ranked = people.mapNotNull { person -> rank(wanted, person)?.takeIf { bySound || it < BY_SOUND }?.let { it to person } }
         val best = ranked.minOfOrNull { it.first }
         return ranked.filter { it.first == best }.map { it.second }
     }
@@ -102,7 +102,7 @@ class Finding {
             " $wanted " in " $name " -> 1
             begun(wanted, parts) -> 2
             person.all(Kind.COMPANY).map { simple(it.value) }.any { wanted in it || begun(wanted, parts + it.split(' ')) } -> 3
-            sound(wanted) == sound(name) || parts.any { sound(it) == sound(wanted) } -> 4
+            sound(wanted) == sound(name) || parts.any { sound(it) == sound(wanted) } -> BY_SOUND
             else -> null
         }
     }
@@ -112,6 +112,7 @@ class Finding {
 
     companion object {
         const val NO_LETTER = "#"
+        private const val BY_SOUND = 4
 
         fun nameIn(person: Person, byLast: Boolean) = if (byLast) person.listed else person.name
 
