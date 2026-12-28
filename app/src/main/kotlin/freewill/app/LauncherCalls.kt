@@ -111,7 +111,7 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         else rings.find { it.id == mark } ?: throw Problem("That call no longer rings.", Code.CHANGED)
     }
 
-    private fun pause(call: Call) = Outcome(if (modules().ringing.use { it.pause(call.id, call.number) }) "The ringing is paused." else "The phone rings without a sound.")
+    private fun pause(call: Call) = Outcome(if (modules().ringing.use { it.pause(call.id, call.number) }) "The ringing is paused." else "The ringing wasn't paused: the phone rings without a sound, or it was paused long enough.")
 
     /** Hangs up on whoever can be heard, or else on whoever is on hold. */
     private fun hangUp(): Outcome {

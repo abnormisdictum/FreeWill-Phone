@@ -11,32 +11,64 @@ import org.junit.Test
 
 class RingingTest {
     private val done = mutableListOf<String>()
-    private val waiting = mutableListOf<() -> Unit>()
+    private val waiting = mutableListOf<Pair<Long, () -> Unit>>()
+    private var now = 0L
     private var heard = true
     private var hush = { }
     private val bell = object : Bell {
         override val sounds get() = heard
         override fun hush(number: String) { hush(); done += "hush $number" }
+        override fun rest(number: String) { done += "rest $number" }
         override fun ringOn() { done += "ring" }
         override fun stop() { done += "stop" }
     }
-    private val ringing = Ringing(bell) { after, job -> assertEquals(12_000, after); waiting += job }
+    private val ringing = Ringing(bell) { after, job -> waiting += (now + after) to job }
 
-    private fun pass() = waiting.toList().also { waiting.clear() }.forEach { it() }
+    /** Lets [seconds] go by, long enough for everything if none are given. */
+    private fun pass(seconds: Long = 100) {
+        now += seconds * 1000
+        waiting.filter { it.first <= now }.sortedBy { it.first }.also(waiting::removeAll).forEach { it.second() }
+    }
     private fun calls(stage: Stage, id: String = "1") = Calls(listOf(Call(id, "070", stage)))
     private fun rings(id: String = "1") = ringing.follow(calls(Stage.RINGING, id))
 
-    @Test fun `rings on by itself, and is paused once for a call`() {
+    @Test fun `rings on by itself after 12 seconds`() {
         rings()
         assertTrue(ringing.pause("1", "070"))
         ringing.silenced() // Android's word about the pause itself
         ringing.follow(calls(Stage.RINGING))
-        pass()
-        assertTrue(ringing.pause("1", "070"))
-        pass()
+        pass(11)
+        assertEquals(listOf("hush 070"), done)
+        pass(1)
         assertEquals(listOf("hush 070", "ring"), done)
         ringing.follow(calls(Stage.TALKING))
         assertEquals("stop", done.last())
+    }
+
+    @Test fun `each pause starts the 12 seconds again, for 45 seconds at most`() {
+        rings()
+        repeat(4) { assertTrue(ringing.pause("1", "070")); pass(11) }
+        assertEquals(listOf("hush 070"), done)
+        pass(1)
+        assertEquals(listOf("hush 070", "ring"), done)
+        assertFalse(ringing.pause("1", "070"))
+        pass()
+        assertEquals(listOf("hush 070", "ring"), done)
+    }
+
+    @Test fun `is paused again after it rang on, and silencing it still holds`() {
+        rings()
+        ringing.pause("1", "070")
+        ringing.silenced()
+        pass(12)
+        assertTrue(ringing.pause("1", "070"))
+        assertEquals(listOf("hush 070", "ring", "rest 070"), done)
+        pass(12)
+        assertEquals("ring", done.last())
+        ringing.silenced()
+        assertFalse(ringing.pause("1", "070"))
+        pass()
+        assertEquals(listOf("ring", "stop"), done.takeLast(2))
     }
 
     @Test fun `stays silent once the call is over`() {
@@ -84,8 +116,9 @@ class RingingTest {
         rings()
         ringing.pause("1", "070")
         rings("2")
+        pass(5)
         ringing.pause("2", "071")
-        waiting.removeAt(0)()
+        pass(7)
         assertFalse("ring" in done)
         pass()
         assertEquals("ring", done.last())

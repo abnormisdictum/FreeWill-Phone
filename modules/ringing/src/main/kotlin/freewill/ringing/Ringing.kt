@@ -11,6 +11,9 @@ interface Bell {
     /** Ends Android's own ringing for a call from [number]. */
     fun hush(number: String)
 
+    /** Ends what [ringOn] began, and gets ready to do it once more for a call from [number]. */
+    fun rest(number: String)
+
     /** Rings as Android did before. */
     fun ringOn()
 
@@ -19,11 +22,12 @@ interface Bell {
 }
 
 /**
- * Pauses the ringing once for each call, and rings on by itself after a while, whatever else happens.
+ * Pauses the ringing and rings on by itself after a while, whatever else happens. Each further pause of a call
+ * starts that while again, but [MOST_MS] after the first one the call rings and can't be paused any more.
  * Android rings as always until then, so nothing here matters for a call that is never paused. [later] does something after so many milliseconds.
  */
 class Ringing(private val bell: Bell, private val later: (Long, () -> Unit) -> Unit) {
-    private enum class State { PAUSED, RINGS_ON, SILENCED }
+    private enum class State { PAUSED, RINGS_ON, SILENCED, PAUSED_ENOUGH }
 
     /** The calls that ring now. */
     private var rings = emptySet<String>()
@@ -32,24 +36,50 @@ class Ringing(private val bell: Bell, private val later: (Long, () -> Unit) -> U
     private var call: String? = null
     private var state = State.SILENCED
 
+    /** Counts the pauses, so that only the end of the newest one matters. */
+    private var turn = 0
+
     /** Android tells about every silencing, also about the one that was asked for here. */
     private var expected = false
 
-    /** Pauses the ringing of the call [id] from [number]. False when nothing is heard that could be paused. */
+    /** Pauses the ringing of the call [id] from [number]. False when nothing is heard that could be paused, or when it was paused long enough. */
     @Synchronized fun pause(id: String, number: String): Boolean {
-        if (call == id) return true
+        if (call == id) return again(id, number)
         if (id !in rings || !bell.sounds) return false
         bell.hush(number)
         expected = true
         call = id
-        state = State.PAUSED
-        later(PAUSE_MS) { ringOn(id) }
+        rest(id)
+        later(MOST_MS) { enough(id) }
         return true
     }
 
-    @Synchronized private fun ringOn(id: String) {
-        if (call != id || state != State.PAUSED) return
-        state = State.RINGS_ON
+    /** The call [id] was paused before. */
+    private fun again(id: String, number: String): Boolean {
+        if (state == State.SILENCED || state == State.PAUSED_ENOUGH) return false
+        if (state == State.RINGS_ON) bell.rest(number)
+        rest(id)
+        return true
+    }
+
+    private fun rest(id: String) {
+        state = State.PAUSED
+        val now = ++turn
+        later(PAUSE_MS) { ringOn(id, now) }
+    }
+
+    @Synchronized private fun ringOn(id: String, begun: Int) {
+        if (call == id && turn == begun && state == State.PAUSED) ringOn(State.RINGS_ON)
+    }
+
+    /** The call [id] can't be paused any more from now on. */
+    @Synchronized private fun enough(id: String) {
+        if (call != id) return
+        if (state == State.PAUSED) ringOn(State.PAUSED_ENOUGH) else if (state == State.RINGS_ON) state = State.PAUSED_ENOUGH
+    }
+
+    private fun ringOn(next: State) {
+        state = next
         expected = false
         bell.ringOn()
     }
@@ -72,5 +102,6 @@ class Ringing(private val bell: Bell, private val later: (Long, () -> Unit) -> U
 
     companion object {
         const val PAUSE_MS = 12_000L
+        const val MOST_MS = 45_000L
     }
 }
