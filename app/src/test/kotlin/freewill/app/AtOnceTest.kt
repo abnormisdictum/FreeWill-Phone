@@ -10,6 +10,7 @@ import freewill.contracts.Theme
 import freewill.contracts.Account
 import freewill.contracts.Origin
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,5 +47,18 @@ class AtOnceTest {
         wait({ "found" }) { app.view.value.query == "greg" }
         assertEquals(listOf("Greg Young", "Gregory Abel"), app.view.value.shown.map { it.name })
         assertEquals(setOf(""), app.view.value.letters.toSet())
+    }
+
+    @Test fun `the debug log holds each step once that is on, but nobody's name`() {
+        fun log() = app.modules.logbook.use { it.read() }
+        assertTrue("Started" in log())
+        val on = app.orchestrator::on
+        on(Event.NewGroup("Secret friends"))
+        wait(::log) { "Not done: " in log() }
+        assertFalse("Do NewGroup" in log())
+        on(Event.Choose(app.view.value.choices.copy(verbose = true)))
+        on(Event.NewGroup("Secret friends"))
+        wait(::log) { "Do NewGroup" in log() }
+        assertFalse("Secret" in log())
     }
 }

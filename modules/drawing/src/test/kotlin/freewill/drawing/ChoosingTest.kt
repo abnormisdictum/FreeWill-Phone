@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -39,6 +40,19 @@ class ChoosingTest {
             rule.onNodeWithText(accent.name.lowercase().replaceFirstChar(Char::uppercase)).performScrollTo().performClick().assertIsSelected()
             assertEquals(accent, view.choices.accent)
         }
+    }
+
+    @Test fun `the cog leads to the settings, and from there to the debug log`() {
+        var view by mutableStateOf(Sample.view(Page.PEOPLE))
+        val done = mutableListOf<Event>()
+        rule.setContent { FreeWillScreen(view, Sample::photo) { event -> done += event; if (event is Event.Choose) view = view.copy(choices = event.choices) else if (event is Event.Go) view = view.copy(trail = view.trail + event.page) } }
+        rule.onNodeWithContentDescription("Settings").performClick()
+        rule.onNodeWithText("Debug log").performScrollTo().performClick()
+        assertEquals(Page.LOG, view.page)
+        rule.onNodeWithText("Verbose").performScrollTo().performClick()
+        assertTrue(view.choices.verbose)
+        rule.onNodeWithText("Share the log").performScrollTo().performClick()
+        assertEquals(Event.ShareLog, done.last())
     }
 
     @Test fun `the people found are shown without letters, in the order given`() {

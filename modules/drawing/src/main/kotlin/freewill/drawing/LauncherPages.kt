@@ -71,7 +71,7 @@ internal fun DeedsPage(view: View, on: (Event) -> Unit) = SubPage("What it did",
 
 /** The changes of the last days that can still be taken back, whoever made them. */
 @Composable
-internal fun UndoPage(view: View, on: (Event) -> Unit) = SubPage("Undo a change", "How people are shown", { on(Event.Back) }, {
+internal fun UndoPage(view: View, on: (Event) -> Unit) = SubPage("Undo a change", "Settings", { on(Event.Back) }, {
     Small(if (view.undos.isEmpty()) "There is nothing to undo." else "Changes of the last 30 days, yours and the launcher’s.")
     Column { view.undos.forEach { undo -> TellRow(undo.what, "${dayOf(undo.at)}, ${timeOf(undo.at)}") { WordButton("Undo", weight = Weight.LINE, tall = 48.dp) { on(Event.TakeBack(undo.id)) } } } }
 })

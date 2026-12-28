@@ -145,6 +145,7 @@ private fun PageOnScreen(view: View, drafts: Drafts, on: (Event) -> Unit) {
             Page.LAUNCHER -> LauncherPage(view, on)
             Page.DEEDS -> DeedsPage(view, on)
             Page.UNDO -> UndoPage(view, on)
+            Page.LOG -> LogPage(view, on)
         }
     }
 }

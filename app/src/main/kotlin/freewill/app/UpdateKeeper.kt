@@ -16,7 +16,7 @@ class UpdateKeeper(private val modules: Modules, private val view: MutableStateF
         val wait = choices.lookEvery * MINUTE_MS
         if (wait == 0L || view.value.update != null || choices.nextLook - System.currentTimeMillis() in 1..maxOf(wait, DAY_MS)) return
         rest(minOf(wait, HOUR_MS))
-        try { if (!look()) rest(wait) } catch (_: Problem) { }
+        try { if (!look()) rest(wait) } catch (problem: Problem) { modules.note("Looking for a new version", problem) }
     }
 
     /** Asks GitHub for a newer version, and shows it if there is one. */
@@ -38,6 +38,7 @@ class UpdateKeeper(private val modules: Modules, private val view: MutableStateF
             modules.github.use { it.fetch(release.link, apk) { bytes -> show(Update(release, percent = (100 * bytes / release.bytes).toInt().coerceAtMost(100))) } }
             modules.installer.use { it.install(apk, release) }
         } catch (problem: Problem) {
+            modules.note("Installing ${release.version}", problem)
             show(Update(release, problem = problem.message))
         }
     }

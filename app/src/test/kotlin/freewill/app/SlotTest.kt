@@ -14,7 +14,8 @@ import org.robolectric.annotation.Config
 @Config(sdk = [36], application = android.app.Application::class)
 class SlotTest {
     private var made = 0
-    private val slot = Slot("Test", {}) { "module".also { made++ } }
+    private var noted = 0
+    private val slot = Slot("Test", {}, { _, _ -> noted++ }) { "module".also { made++ } }
 
     private fun fail() = assertThrows(Problem::class.java) { slot.use { error("fault") } }
 
@@ -24,6 +25,7 @@ class SlotTest {
         assertEquals(4, made)
         repeat(4) { fail() }
         assertTrue(slot.broken)
+        assertEquals(7, noted)
         assertThrows(Problem::class.java) { slot.use { it } }
         slot.tryAgain()
         assertEquals("module", slot.use { it })

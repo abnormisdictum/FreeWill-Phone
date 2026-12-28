@@ -21,6 +21,12 @@ class PhoneApp : Application(), Answerer, CallListener {
     private val desk = LauncherDesk({ modules }, { changer }) { choices -> view.update { it.copy(choices = choices) } }
     val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens).also(Orchestrator::start) }
 
+    override fun onCreate() {
+        super.onCreate()
+        try { modules.logbook.use { it.watchCrashes() } } catch (_: Problem) { }
+        modules.note("Started")
+    }
+
     private val calls by lazy { CallDesk(this, modules, view).also { orchestrator } }
     override fun onCalls(calls: Calls) = this.calls.show(calls)
     override fun act(act: Act) = calls.act(act)
@@ -38,7 +44,7 @@ class PhoneApp : Application(), Answerer, CallListener {
     }
 
     override fun answer(caller: String?, uid: Int, message: String): String {
-        if (!modules.security.use { it.isLauncher(caller, uid) }) throw SecurityException("Only LocalAI Launcher may ask this.")
+        if (!modules.security.use { it.isLauncher(caller, uid) }) { modules.note("Refused $caller, which isn't the launcher"); throw SecurityException("Only LocalAI Launcher may ask this.") }
         return modules.mcp.use { it.answer(message) }
     }
 }

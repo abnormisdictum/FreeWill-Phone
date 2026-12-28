@@ -68,6 +68,7 @@ internal fun RecentPage(view: View, on: (Event) -> Unit) = Column(verticalArrang
                 RoundButton(Icons.search, "Search") { search = "" }
                 if (view.past.isNotEmpty()) RoundButton(Icons.bin, "Clear the list") { clearing = true }
             }
+            RoundButton(Icons.gear, "Settings") { on(Event.Go(Page.SHOWN)) }
         }
     }
     if (!view.isPhoneApp) return@Column BecomePhoneApp(view, on)

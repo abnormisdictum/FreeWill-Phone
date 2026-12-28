@@ -41,12 +41,12 @@ import freewill.contracts.Theme
 import freewill.contracts.Undo
 import freewill.contracts.View
 
-/** How the list of people looks, with the first of them to see it on. */
+/** The settings, and above all how the list of people looks, with the first of them to see it on. */
 @Composable
 internal fun ShownPage(view: View, on: (Event) -> Unit) {
     val choices = view.choices
     val choose = { new: Choices -> on(Event.Choose(new)) }
-    SubPage("How people are shown", "People", { on(Event.Back) }, {
+    SubPage("Settings", nameOf(view.trail.dropLast(1).last()), { on(Event.Back) }, {
         Sample(view)
         TellRow("Theme and colours", "Light, dark, and eight accent colours", { on(Event.Go(Page.LOOK)) })
         Part("View") { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Option("List", !choices.grid, Icons.list) { choose(choices.copy(grid = false)) }; Option("Grid", choices.grid, Icons.grid) { choose(choices.copy(grid = true)) } } }
@@ -60,8 +60,12 @@ internal fun ShownPage(view: View, on: (Event) -> Unit) {
         WordButton("Undo a change", Modifier.fillMaxWidth(), Weight.LINE, Icons.undo) { on(Event.Go(Page.UNDO)) }
         WordButton("What the launcher may do", Modifier.fillMaxWidth(), Weight.LINE, Icons.wave) { on(Event.Go(Page.LAUNCHER)) }
         UpdateChoice(choices, on)
+        Part("This app") { TellRow("Debug log", if (choices.verbose) "Verbose: every step is noted" else "Share it when something fails", { on(Event.Go(Page.LOG)) }) }
     })
 }
+
+/** The main pages, by the names at the bottom of the screen. */
+private fun nameOf(page: Page) = page.name.lowercase().replaceFirstChar(Char::uppercase)
 
 @Composable
 private fun Sample(view: View) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(LocalPalette.current.card).padding(horizontal = 18.dp, vertical = 12.dp)) {
@@ -83,7 +87,7 @@ internal fun AccountsPage(view: View, on: (Event) -> Unit) {
     val people = { account: Account -> contacts.people.count { person -> person.entries.any { it.place == account.place } } }
     val show = { account: Account, shown: Boolean -> on(Event.Choose(choices.copy(hidden = if (shown) choices.hidden - account.place else choices.hidden + account.place))) }
     val (own, apps) = contacts.accounts.partition { it.own }
-    SubPage("Accounts and groups", "How people are shown", { on(Event.Back) }, {
+    SubPage("Accounts and groups", "Settings", { on(Event.Back) }, {
         Part("Accounts to show") { own.forEach { account -> SwitchRow(account.label, "${account.by}, ${people(account).let { if (it == 1) "1 person" else "$it people" }}", account.place !in choices.hidden) { show(account, it) } } }
         if (apps.isNotEmpty()) Part("Added by apps") {
             apps.forEach { TellRow(it.label, "On ${people(it).let { count -> if (count == 1) "1 card" else "$count cards" }}") {} }
@@ -128,7 +132,7 @@ private fun NewGroup(on: (Event) -> Unit) {
 
 /** The theme and the accent colour. The page itself shows how they look. */
 @Composable
-internal fun LookPage(view: View, on: (Event) -> Unit) = SubPage("Look", "How people are shown", { on(Event.Back) }, {
+internal fun LookPage(view: View, on: (Event) -> Unit) = SubPage("Look", "Settings", { on(Event.Back) }, {
     Sample(view)
     Part("Theme") {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Theme.entries.chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { pair.forEach { theme -> ThemeButton(theme, theme == view.choices.theme) { on(Event.Choose(view.choices.copy(theme = theme))) } } } } }

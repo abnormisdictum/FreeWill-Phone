@@ -30,6 +30,7 @@ class SettingsHandler(context: Context) {
         away = lines("away").mapNotNull(String::toLongOrNull).toSet(),
         lookEvery = store.getInt("lookEvery", 0),
         nextLook = store.getLong("nextLook", 0),
+        verbose = store.getBoolean("verbose", false),
     )
 
     fun write(choices: Choices) = store.edit().run {
@@ -51,6 +52,7 @@ class SettingsHandler(context: Context) {
         putStringSet("away", choices.away.map(Long::toString).toSet())
         putInt("lookEvery", choices.lookEvery)
         putLong("nextLook", choices.nextLook)
+        putBoolean("verbose", choices.verbose)
         apply()
     }
 
