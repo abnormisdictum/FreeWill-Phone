@@ -12,6 +12,7 @@ import freewill.contracts.Accent
 import freewill.contracts.Choices
 import freewill.contracts.Given
 import freewill.contracts.Page
+import freewill.contracts.Route
 import freewill.contracts.Stage
 import freewill.contracts.Theme
 import freewill.contracts.View
@@ -38,7 +39,7 @@ abstract class Pages {
 
     protected fun everyPage(room: String) = pictures(Page.entries.map { "$room-$it" to Sample.view(it) } + ("$room-NOPICTURE" to Sample.view(Page.PHOTO, photo = false)) + ("$room-NOPHONE" to Sample.view(Page.KEYPAD).copy(isPhoneApp = false, refused = true, given = null)) + ("$room-KEYPAD-EMPTY" to Sample.view(Page.KEYPAD).copy(given = null, usualSim = null)) + ("$room-KEYPAD-LONG" to Sample.view(Page.KEYPAD).copy(given = Given("+46701740621345678"), dialled = emptyList(), usualSim = Sample.SIMS.first())) + calls(room))
 
-    private fun calls(room: String) = Stage.entries.map { "$room-CALL-$it" to Sample.call(it) } + ("$room-CALL-UNKNOWN" to Sample.call(Stage.RINGING, known = false)) + ("$room-CALL-TWO" to Sample.call(Stage.TALKING, second = true))
+    private fun calls(room: String) = Stage.entries.map { "$room-CALL-$it" to Sample.call(it) } + ("$room-CALL-UNKNOWN" to Sample.call(Stage.RINGING, known = false)) + ("$room-CALL-TWO" to Sample.call(Stage.TALKING, second = true)) + ("$room-CALL-LETTER" to Sample.call(Stage.TALKING).let { it.copy(calls = it.calls.copy(all = it.calls.all.map { call -> call.copy(number = "+44 7700 900104") }, routes = Route.entries, route = Route.BLUETOOTH)) })
 
     protected fun pictures(views: List<Pair<String, View>>) {
         var now by mutableStateOf(views.first().second)

@@ -114,6 +114,30 @@ class CallsTest {
         assertEquals(listOf(Act.Mute(true), Act.Through(freewill.contracts.Route.EAR), Act.Tone("1", '5'), Act.HangUp("1")), acts)
     }
 
+    @Test fun `with a headset the sound is chosen from a list`() {
+        call(Sample.call(Stage.TALKING).let { it.copy(calls = it.calls.copy(routes = freewill.contracts.Route.entries)) })
+        tap("Sound")
+        tap("Bluetooth")
+        assertEquals(listOf<Act>(Act.Through(freewill.contracts.Route.BLUETOOTH)), acts)
+    }
+
+    @Test fun `the keys can be hidden again, and keep the call in sight`() {
+        call(Sample.call(Stage.TALKING))
+        tap("Keypad")
+        listOf("2", "4").forEach { key(it).performClick() }
+        rule.onNodeWithText("Pressed: 24").assertExists()
+        rule.activity.window.decorView.let { root -> Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888).also { picture -> rule.runOnUiThread { root.draw(android.graphics.Canvas(picture)) }; File("build/pages").apply { mkdirs() }.resolve("call-keys.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+        tap("Hide keys")
+        tap("Hold")
+        assertEquals(Act.Hold("1", true), acts.last())
+    }
+
+    @Test fun `white words can be read on every colour, and a name keeps its own`() {
+        val colours = listOf(0xFFFFFFFF, 0xFFFFFF00, 0xFF00FFFF, 0xFF808080, 0xFF000000).map { calm(androidx.compose.ui.graphics.Color(it)) } + ('a'..'z').map { plainLook("$it").near }
+        colours.forEach { assertTrue("$it", contrast(androidx.compose.ui.graphics.Color.White, it) >= 4.5f) }
+        assertEquals(plainLook("Hugo Marsh").near, plainLook("Hugo Marsh").near)
+    }
+
     @Test fun `equal calls after each other are one line`() {
         val runs = runsOf(listOf(Past(1, "1", 9_000_000, 0, How.MISSED), Past(2, "1", 8_000_000, 0, How.MISSED), Past(3, "1", 7_000_000, 5, How.CAME), Past(4, "2", 6_000_000, 5, How.CAME)))
         assertEquals(listOf(2, 1, 1), runs.map { it.size })
