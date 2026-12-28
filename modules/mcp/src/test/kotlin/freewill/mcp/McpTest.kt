@@ -6,7 +6,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 36])
 class McpTest {
     private val find = Tool("find_contact", "Find a contact", "Look someone up.", listOf(Need("person", "name"), Need("days", "days", number = true)), Ability.FIND, looks = true)
     private val delete = Tool("delete_contact", "Delete", "Delete someone.", listOf(Need("person", "name", listOf("Sam"))), Ability.JOIN, destroys = true)
@@ -92,7 +97,7 @@ class McpTest {
         assertEquals("notifications/subscriptions/acknowledged", answer.getString("method"))
         assertFalse(answer.has("id"))
         assertEquals("e1", answer.getJSONObject("params").getJSONObject("_meta").getString("io.modelcontextprotocol/subscriptionId"))
-        assertEquals(listOf<Any>("freewill://phone/ringing"), answer.getJSONObject("params").getJSONObject("notifications").getJSONArray("resourceSubscriptions").toList())
+        assertEquals(listOf<Any>("freewill://phone/ringing"), answer.getJSONObject("params").getJSONObject("notifications").getJSONArray("resourceSubscriptions").let { all -> (0 until all.length()).map(all::get) })
         assertEquals(setOf(News.RINGING), room.listening!!.of)
 
         val told = JSONObject(mcp.changed(room.listening!!, News.RINGING))
@@ -102,7 +107,8 @@ class McpTest {
 
         fun cancel(id: Any) = mcp.answer(JSONObject().put("jsonrpc", "2.0").put("method", "notifications/cancelled").put("params", JSONObject().put("requestId", id)).toString())
         assertEquals(null, cancel("e1"))
-        assertEquals("7", room.listening!!.id)
+        assertEquals(7, JSONObject(mcp.choiceChanged(room.listening)).getJSONObject("params").getJSONObject("_meta").get("io.modelcontextprotocol/subscriptionId"))
+        assertFalse(JSONObject(mcp.choiceChanged(null)).getJSONObject("params").has("_meta"))
         assertEquals(null, cancel(7))
         assertEquals(null, room.listening)
         assertEquals(-32602, errorOf(request("subscriptions/listen")))

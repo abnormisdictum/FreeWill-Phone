@@ -10,7 +10,6 @@ import freewill.contracts.Outcome
 import freewill.contracts.Tool
 import org.json.JSONArray
 import org.json.JSONObject
-import org.json.JSONTokener
 
 /**
  * Reads and writes messages in the format of MCP, version 2026-07-28. It does nothing but that: [tools] says
@@ -35,7 +34,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         } catch (broken: Broken) {
             note("Refused a message: ${broken.message}", null)
             failure(whole, broken)
-        } catch (fault: RuntimeException) {
+        } catch (fault: Exception) {
             note("A message couldn't be answered", fault)
             failure(whole, Broken(Broken.FAULT, "FreeWill Phone had a fault."))
         }
@@ -61,24 +60,24 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
     private fun listen(whole: JSONObject, asked: Message): String {
         val wanted = asked.wanted ?: throw Broken(Broken.BAD_PARAMS, "The notifications are missing.")
         val uris = wanted.optJSONArray("resourceSubscriptions").let { all -> (0 until (all?.length() ?: 0)).map { all!!.optString(it) } }
-        val now = Listening(JSONObject.valueToString(Message.idOf(whole)), news.open().filter { it.uri in uris }.toSet(), wanted.optBoolean("resourcesListChanged"))
+        val now = Listening(Message.kept(Message.idOf(whole)!!), news.open().filter { it.uri in uris }.toSet(), wanted.optBoolean("resourcesListChanged"))
         news.listening = now
         return told(now, "subscriptions/acknowledged", JSONObject().put("notifications", JSONObject().put("resourcesListChanged", now.ofChoice).put("resourceSubscriptions", JSONArray(now.of.map { it.uri }))))
     }
 
     /** The launcher takes back that it listens. Nothing else that it lets this app know matters here. */
     private fun heed(asked: Message) {
-        if (asked.method == "notifications/cancelled" && asked.takenBack?.let(JSONObject::valueToString) == news.listening?.id) news.listening = null
+        if (asked.method == "notifications/cancelled" && asked.takenBack != null && asked.takenBack == news.listening?.id) news.listening = null
     }
 
     /** The message that there is something new about [what]. */
     fun changed(to: Listening, what: News): String = told(to, "resources/updated", JSONObject().put("uri", what.uri))
 
-    /** The message that other news can be had than before. */
-    fun choiceChanged(to: Listening): String = told(to, "resources/list_changed", JSONObject())
+    /** The message that other news can be had than before. It may also go [to] a launcher that doesn't listen yet, so that it asks. */
+    fun choiceChanged(to: Listening?): String = told(to, "resources/list_changed", JSONObject())
 
-    private fun told(to: Listening, what: String, params: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("method", "notifications/$what")
-        .put("params", params.put("_meta", JSONObject().put("io.modelcontextprotocol/subscriptionId", JSONTokener(to.id).nextValue()))).toString()
+    private fun told(to: Listening?, what: String, params: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("method", "notifications/$what")
+        .put("params", params.apply { if (to != null) put("_meta", JSONObject().put("io.modelcontextprotocol/subscriptionId", Message.given(to.id))) }).toString()
 
     /** An answer that the launcher mustn't keep, as a switch can change at any time. */
     private fun fresh() = JSONObject().put("ttlMs", 0).put("cacheScope", "private")

@@ -7,22 +7,14 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinBaseExtension
 plugins {
     id("com.android.application") version "9.5.3" apply false
     id("com.android.library") version "9.5.3" apply false
-    id("com.android.lint") version "9.5.3" apply false
-    id("org.jetbrains.kotlin.jvm") version "2.4.21" apply false
+    id("org.jetbrains.kotlin.jvm") version "2.4.21" apply false // no module uses it, but it sets the version of Kotlin
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
 }
 
 // What every module shares, so that a module's own build file only says what is special about it.
 subprojects {
-    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
-        pluginManager.apply("com.android.lint") // without it, lint passes over these modules
-        dependencies {
-            // Android has org.json built in; these modules only need it to compile and to be tested.
-            "compileOnly"("org.json:json:20261213")
-            "testImplementation"("org.json:json:20261213")
-            "testImplementation"("junit:junit:4.13.2")
-        }
-    }
+    // Every module is an Android library, also one that only calculates. So the compiler and lint refuse whatever Android
+    // lacks on the oldest version that is supported. Tests that need Android's own code, such as org.json, run with Robolectric.
     pluginManager.withPlugin("com.android.library") {
         extensions.configure<LibraryExtension> {
             namespace = "freewill.${project.name}"
