@@ -1,7 +1,12 @@
 package freewill.contracts
 
-/** A value that a tool needs. All are texts, except [number]s. */
-data class Need(val name: String, val about: String, val oneOf: List<String> = emptyList(), val number: Boolean = false)
+/** A value for a tool. All are texts, except [number]s. One that is [optional] is empty when it isn't given. */
+data class Need(val name: String, val about: String, val oneOf: List<String> = emptyList(), val number: Boolean = false, val optional: Boolean = false)
+
+/** From [since] up to, but not at, [until], in milliseconds. */
+data class Span(val since: Long, val until: Long) {
+    operator fun contains(moment: Long) = moment in since until until
+}
 
 /** Something the launcher can ask this app to do. */
 data class Tool(

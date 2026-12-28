@@ -16,6 +16,9 @@ import freewill.contracts.Calls
 import freewill.contracts.Route
 import freewill.contracts.Sim
 import freewill.contracts.Stage
+import freewill.contracts.componentOf
+import freewill.contracts.idOf
+import freewill.contracts.simId
 import android.telecom.Call as Known
 
 /** The [calls] and the sound as they are now, in the app's own words. */
@@ -62,12 +65,10 @@ private fun offered(call: Known): List<PhoneAccountHandle> = (call.details.inten
 
 internal fun simOf(handle: PhoneAccountHandle, telecom: TelecomManager): Sim {
     val name = try { telecom.getPhoneAccount(handle)?.label?.toString() } catch (_: SecurityException) { null }
-    return Sim(handle.componentName.flattenToString() + BETWEEN + handle.id, name.orEmpty().ifEmpty { "SIM" })
+    return Sim(simId(handle.componentName.flattenToString(), handle.id), name.orEmpty().ifEmpty { "SIM" })
 }
 
-internal fun handleOf(sim: Sim) = PhoneAccountHandle(ComponentName.unflattenFromString(sim.id.substringBefore(BETWEEN))!!, sim.id.substringAfter(BETWEEN), Process.myUserHandle())
-
-private const val BETWEEN = "\u001f"
+internal fun handleOf(sim: Sim) = PhoneAccountHandle(ComponentName.unflattenFromString(componentOf(sim))!!, idOf(sim), Process.myUserHandle())
 
 internal val Route.mask get() = when (this) {
     Route.EAR -> CallAudioState.ROUTE_EARPIECE

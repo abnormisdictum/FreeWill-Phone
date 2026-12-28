@@ -49,16 +49,19 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         return synchronized(done) { done.getOrPut(asked.once) { checked(tool, asked) }.also { if (done.size > MOST_DONE) done.remove(done.keys.first()) } }
     }
 
-    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { why -> note("Refused ${tool.name}: $why", null); Outcome(why, code = Code.BAD_REQUEST) } ?: run(tool, asked.values.mapValues { it.value.toString() })
+    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { why -> note("Refused ${tool.name}: $why", null); Outcome(why, code = Code.BAD_REQUEST) } ?: run(tool, tool.needs.associate { it.name to given(asked.values[it.name])?.toString().orEmpty() })
+
+    /** [value], unless it is only written as nothing. */
+    private fun given(value: Any?): Any? = value.takeIf { it != JSONObject.NULL }
 
     /** What is wrong with the [values] for [tool], if anything. */
     private fun wrong(tool: Tool, values: Map<String, Any>): String? {
-        tool.needs.forEach { need -> wrong(need, values[need.name])?.let { return it } }
+        tool.needs.forEach { need -> wrong(need, given(values[need.name]))?.let { return it } }
         return (values.keys - tool.needs.map { it.name }.toSet()).firstOrNull()?.let { "There is no value called $it here." }
     }
 
     private fun wrong(need: Need, value: Any?): String? = when {
-        value == null || value == JSONObject.NULL -> "The value ${need.name} is missing."
+        value == null || value == "" && need.optional -> if (need.optional) null else "The value ${need.name} is missing."
         need.number -> if (value is Int) null else "The value ${need.name} must be a whole number."
         value !is String -> "The value ${need.name} must be a text."
         need.oneOf.isNotEmpty() && value !in need.oneOf -> "The value ${need.name} must be one of ${need.oneOf.joinToString()}."
@@ -67,9 +70,9 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
 
     private fun described(tool: Tool) = JSONObject()
         .put("name", tool.name).put("title", tool.title).put("description", tool.about)
-        .put("inputSchema", JSONObject().put("type", "object").put("properties", JSONObject().also { all -> tool.needs.forEach { all.put(it.name, described(it)) } }).put("required", JSONArray(tool.needs.map { it.name })).put("additionalProperties", false))
+        .put("inputSchema", JSONObject().put("type", "object").put("properties", JSONObject().also { all -> tool.needs.forEach { all.put(it.name, described(it)) } }).put("required", JSONArray(tool.needs.filterNot { it.optional }.map { it.name })).put("additionalProperties", false))
         .put("annotations", JSONObject().put("readOnlyHint", tool.looks).put("destructiveHint", tool.destroys).put("openWorldHint", false))
-        .put("_meta", JSONObject().put("$OURS/part", "contacts").apply { if (tool.launcherOnly) put("$OURS/use", "launcher") })
+        .put("_meta", JSONObject().put("$OURS/part", if (tool.ability.ofCalls) "calls" else "contacts").apply { if (tool.launcherOnly) put("$OURS/use", "launcher") })
 
     private fun described(need: Need) = JSONObject().put("type", if (need.number) "integer" else "string").put("description", need.about).apply { if (need.oneOf.isNotEmpty()) put("enum", JSONArray(need.oneOf)) }
 

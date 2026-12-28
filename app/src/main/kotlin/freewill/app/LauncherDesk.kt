@@ -15,7 +15,7 @@ import freewill.security.Security
 import java.time.LocalDate
 
 /** Serves LocalAI Launcher: it checks what may be done, has the modules do it, and notes it. [changed] is told when the choices are others now. */
-class LauncherDesk(private val modules: () -> Modules, private val changer: () -> Changer, private val changed: (Choices) -> Unit) {
+class LauncherDesk(private val modules: () -> Modules, private val changer: () -> Changer, private val calls: LauncherCalls, private val changed: (Choices) -> Unit) {
 
     /** Does what [tool] is for. What the launcher asked is noted either way. */
     fun run(tool: Tool, values: Map<String, String>): Outcome {
@@ -33,9 +33,10 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
     private fun allowed(tool: Tool) {
         if (modules().security.use { it.isLocked }) throw Problem("Unlock your phone first.", Code.LOCKED)
         if (tool.ability !in modules().choices().abilities) throw Problem("“${tool.title}” is switched off in FreeWill Phone.", Code.OFF)
+        if (tool.ability.ofCalls && !modules().telephone.use { it.isPhoneApp }) throw Problem("Make FreeWill Phone your phone app first.", Code.NO_ACCESS)
     }
 
-    private fun work(tool: Tool, values: Map<String, String>): Outcome = when (tool.name) {
+    private fun work(tool: Tool, values: Map<String, String>): Outcome = if (tool.ability.ofCalls) calls.work(tool, values) else when (tool.name) {
         "find_contact" -> find(values.getValue("person"))
         "find_doubles" -> open().let { open -> modules().telling.use { it.doubles(modules().finding.use { finding -> finding.doubles(open, open.people) }, open) } }
         "upcoming_birthdays" -> open().let { open -> modules().telling.use { it.birthdays(values.getValue("days").toInt(), open.people, LocalDate.now()) } }
@@ -99,7 +100,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
     }
 
     private fun note(tool: Tool, values: Map<String, String>, outcome: Outcome) {
-        val result = if (outcome.code != null) "Refused: ${outcome.sentence}" else if (tool.looks) outcome.sentence else "After your yes: ${outcome.sentence}"
+        val result = if (outcome.code != null) "Refused: ${outcome.sentence}" else if (tool.looks || tool.ability in WHEN_SAID) outcome.sentence else "After your yes: ${outcome.sentence}"
         try {
             modules().diary.use { it.note(asked(tool, values), result.take(MOST_LETTERS)) }
         } catch (_: Problem) {
@@ -108,6 +109,15 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
     }
 
     private fun asked(tool: Tool, values: Map<String, String>) = when (tool.name) {
+        "missed_calls" -> "Saw your missed calls"
+        "recent_calls" -> "Saw your call history" + values["person"].orEmpty().let { if (it.isEmpty()) "" else ", for “$it”" }
+        "list_sims" -> "Saw your SIM cards"
+        "call" -> "Call ${values["person"]}"
+        "call_voicemail" -> "Call your voicemail"
+        "answer_call" -> "Answer a call"
+        "end_call" -> "Hang up"
+        "decline_call" -> "Decline a call" + values["message"].orEmpty().let { if (it.isEmpty()) "" else ", with “$it”" }
+        "block_number" -> "${if (values["what"] == "block") "Block" else "Unblock"} ${values["number"]}"
         "find_contact" -> "Looked for “${values["person"]}”"
         "find_doubles" -> "Looked for doubles"
         "upcoming_birthdays" -> "Looked for birthdays"
@@ -121,5 +131,8 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
 
     private companion object {
         const val MOST_LETTERS = 300
+
+        /** What the person says while a call waits is the yes itself. */
+        val WHEN_SAID = setOf(Ability.ANSWER, Ability.HANG_UP)
     }
 }

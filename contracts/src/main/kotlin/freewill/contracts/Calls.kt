@@ -6,8 +6,13 @@ enum class Stage { RINGING, WHICH_SIM, CALLING, TALKING, HELD, ENDED }
 /** Where the voice of the other one comes out. */
 enum class Route { EAR, SPEAKER, HEADSET, BLUETOOTH }
 
-/** A SIM, or another way that Android has to call. [id] is for the calls module alone. */
+/** A SIM, or another way that Android has to call. [id] is what [simId] makes of Android's own name for it. */
 data class Sim(val id: String, val name: String)
+
+fun simId(component: String, id: String) = component + BETWEEN + id
+fun componentOf(sim: Sim) = sim.id.substringBefore(BETWEEN)
+fun idOf(sim: Sim) = sim.id.substringAfter(BETWEEN)
+private const val BETWEEN = "\u001f"
 
 /**
  * One call. [number] is empty when it is withheld, and [name] is what the network says about it.
@@ -60,8 +65,8 @@ interface CallListener {
 
 enum class How { CAME, WENT, MISSED, DECLINED }
 
-/** A call that was. [seconds] is how long they talked, and [unseen] marks a missed one that nobody looked at yet. */
-data class Past(val id: Long, val number: String, val at: Long, val seconds: Long, val how: How, val unseen: Boolean = false)
+/** A call that was. [seconds] is how long they talked, [unseen] marks a missed one that nobody looked at yet, and [sim] is the id of the SIM. */
+data class Past(val id: Long, val number: String, val at: Long, val seconds: Long, val how: How, val unseen: Boolean = false, val sim: String = "")
 
 /** Someone whose [number] fits what was typed on the keypad. */
 data class Dialled(val person: Person, val number: Detail)

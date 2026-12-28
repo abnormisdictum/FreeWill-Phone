@@ -20,7 +20,7 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 
 ## What the launcher may do
 
-Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
+Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. With the calls switches it can see missed calls, your call history as far back as you choose, and your SIM cards, and it can call, answer, hang up, decline with a text and block a number; these work once this is your phone app. It never dials codes with \* or #. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
@@ -41,6 +41,7 @@ Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android 
 | `drawing` | Draws every page |
 | `calls` | Makes calls, and passes on what is done in them |
 | `log` | Reads the list of calls and takes lines out |
+| `blocking` | Blocks numbers in Android's own list, and unblocks them |
 | `alerts` | Shows Android's notification of a call |
 | `links` | Opens other apps |
 | `undo` | Keeps how to take changes back |

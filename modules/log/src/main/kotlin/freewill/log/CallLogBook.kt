@@ -13,6 +13,7 @@ import freewill.contracts.Code
 import freewill.contracts.How
 import freewill.contracts.Past
 import freewill.contracts.Problem
+import freewill.contracts.simId
 
 /** The phone's own list of calls. Android writes it; here it is read, and lines are taken out. */
 class CallLogBook(context: Context) {
@@ -29,7 +30,7 @@ class CallLogBook(context: Context) {
 
     private fun past(row: Cursor, how: How): Past {
         val number = if (row.getInt(5) == Calls.PRESENTATION_ALLOWED) row.getString(1).orEmpty() else ""
-        return Past(row.getLong(0), number, row.getLong(2), row.getLong(3), how, how == How.MISSED && row.getInt(6) == 1)
+        return Past(row.getLong(0), number, row.getLong(2), row.getLong(3), how, how == How.MISSED && row.getInt(6) == 1, simId(row.getString(7).orEmpty(), row.getString(8).orEmpty()))
     }
 
     /** Null for what isn't a call here, such as voicemail. */
@@ -72,6 +73,6 @@ class CallLogBook(context: Context) {
 
     private companion object {
         const val MOST = 500
-        val COLUMNS = arrayOf(Calls._ID, Calls.NUMBER, Calls.DATE, Calls.DURATION, Calls.TYPE, Calls.NUMBER_PRESENTATION, Calls.NEW)
+        val COLUMNS = arrayOf(Calls._ID, Calls.NUMBER, Calls.DATE, Calls.DURATION, Calls.TYPE, Calls.NUMBER_PRESENTATION, Calls.NEW, Calls.PHONE_ACCOUNT_COMPONENT_NAME, Calls.PHONE_ACCOUNT_ID)
     }
 }

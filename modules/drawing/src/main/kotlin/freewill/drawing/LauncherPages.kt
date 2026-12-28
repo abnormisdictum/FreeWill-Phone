@@ -32,6 +32,17 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
     }
     SubPage("What the launcher may do", "Back", { on(Event.Back) }, {
         Small("What is off here is never named to your agent, so it can’t ask for it. What it may read goes to the AI that you chose in the launcher.")
+        if (view.canBePhoneApp) Part("Calls") {
+            if (!view.isPhoneApp) Small("These work once FreeWill Phone is your phone app.")
+            ability(Ability.MISSED, "See missed calls", "Who, when and on which SIM card", false)
+            ability(Ability.HISTORY, "See call history", "Every call, as far back as you choose below", false)
+            ability(Ability.SIMS, "See SIM cards", "Their names, so that it calls from the right one", false)
+            ability(Ability.CALL, "Make calls", "Call a person or number, or your voicemail", true)
+            ability(Ability.ANSWER, "Answer calls", "Pick up when you say so", false)
+            ability(Ability.HANG_UP, "Hang up and decline", "Also with a text such as “Can’t talk now”", false)
+            ability(Ability.BLOCK, "Block numbers", "Block and unblock", true)
+            DropDown("How far back it may look", DAYS[choices.callDays] ?: "Last ${choices.callDays} days", DAYS.values.toList()) { on(Event.Choose(choices.copy(callDays = DAYS.keys.elementAt(it)))) }
+        }
         Part("People") {
             ability(Ability.FIND, "Find people", "Names, relations, numbers and email", false)
             ability(Ability.ADDRESSES, "See addresses and birthdays", "For directions and reminders", false)
@@ -44,11 +55,17 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
         Part("Accounts it may look in") {
             view.contacts?.accounts.orEmpty().filter { it.own }.forEach { account -> SwitchRow(account.label, account.by, account.place in choices.launcherIn, forLauncher = true) { on(Event.Choose(choices.copy(launcherIn = if (it) choices.launcherIn + account.place else choices.launcherIn - account.place))) } }
         }
-        if (choices.launcherIn.isEmpty() && choices.abilities.any { it != Ability.THEME }) Text("Switch on an account too. Until then the launcher finds nobody.", style = Type.strong, color = LocalPalette.current.launcher)
+        if (choices.launcherIn.isEmpty() && choices.abilities.any { it in OF_PEOPLE }) Text("Switch on an account too. Until then the launcher finds nobody.", style = Type.strong, color = LocalPalette.current.launcher)
         Small("Only while your phone is unlocked, and only LocalAI Launcher. To keep one person from it, use the switch on their card. The launcher’s own “Read contacts” sees everyone, so switch that off too.")
         WordButton("What it did", Modifier.fillMaxWidth(), Weight.LINE) { on(Event.Go(Page.DEEDS)) }
     }, { Icon(Icons.wave, null, Modifier.size(40.dp), tint = LocalPalette.current.launcher) })
 }
+
+/** How far back the launcher may look in the calls. */
+private val DAYS = mapOf(1 to "Last 24 hours", 7 to "Last 7 days", 30 to "Last 30 days", 90 to "Last 90 days", 365 to "Last year")
+
+/** What needs an account to look for people in. */
+private val OF_PEOPLE = Ability.entries.filter { !it.ofCalls && it != Ability.THEME } + Ability.CALL
 
 /** What the launcher did here lately, day by day. */
 @Composable

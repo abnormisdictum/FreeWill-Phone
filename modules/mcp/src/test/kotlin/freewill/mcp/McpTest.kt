@@ -58,6 +58,18 @@ class McpTest {
         assertEquals(-32602, errorOf(call("delete_contact", JSONObject().put("person", "Sam"))))
     }
 
+    @Test fun `what is optional may be left out, and is empty then`() {
+        val recent = Tool("recent_calls", "See calls", "List calls.", listOf(Need("person", "name", optional = true), Need("kind", "kind", listOf("made"), optional = true)), Ability.HISTORY, looks = true)
+        var given = emptyMap<String, String>()
+        val calls = Mcp("0.6.0", { recent }, { listOf(recent) }) { _, values -> given = values; Outcome("Done.") }
+        val told = JSONObject(calls.answer(request("tools/list"))).getJSONObject("result").getJSONArray("tools").getJSONObject(0)
+        assertEquals(0, told.getJSONObject("inputSchema").getJSONArray("required").length())
+        assertEquals("calls", told.getJSONObject("_meta").getString("io.github.abnormisdictum/part"))
+        calls.answer(call("recent_calls", JSONObject().put("kind", "")))
+        assertEquals(mapOf("person" to "", "kind" to ""), given)
+        assertTrue(JSONObject(calls.answer(call("recent_calls", JSONObject().put("kind", "odd")))).getJSONObject("result").getBoolean("isError"))
+    }
+
     @Test fun `answers broken messages with the right error`() {
         assertEquals(-32700, errorOf("{"))
         assertEquals(-32600, errorOf("[]"))

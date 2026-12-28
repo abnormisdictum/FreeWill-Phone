@@ -15,8 +15,11 @@ internal object Line {
 
     @Volatile var service: InCallService? = null
 
+    /** Calls change on the main thread, so what is done in them happens there too. */
+    fun act(act: Act) { if (main.looper.isCurrentThread) now(act) else main.post { now(act) } }
+
     @Suppress("DEPRECATION") // What replaces the audio route is only there from Android 14 on.
-    fun act(act: Act) {
+    private fun now(act: Act) {
         val service = service ?: return
         fun call(id: String) = service.calls.find { nameOf(it) == id }
         when (act) {

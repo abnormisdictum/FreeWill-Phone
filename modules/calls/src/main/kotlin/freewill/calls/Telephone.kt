@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
 import freewill.contracts.Act
@@ -44,12 +45,14 @@ class Telephone(private val context: Context) {
     val simPage get() = Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS)
     val hasSimPage get() = context.packageManager.resolveActivity(simPage, 0) != null
 
-    fun call(number: String, sim: Sim? = null) = place(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), sim)
+    val isInFlightMode get() = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
+
+    fun call(number: String, sim: Sim? = null, speaker: Boolean = false) = place(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), sim, speaker)
     fun callVoicemail(sim: Sim?) = place(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), sim)
 
     @SuppressLint("MissingPermission")
-    private fun place(whom: Uri, sim: Sim?) = try {
-        telecom.placeCall(whom, Bundle().apply { sim?.let { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handleOf(it)) } })
+    private fun place(whom: Uri, sim: Sim?, speaker: Boolean = false) = try {
+        telecom.placeCall(whom, Bundle().apply { sim?.let { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handleOf(it)) }; if (speaker) putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true) })
     } catch (refused: SecurityException) {
         throw Problem("FreeWill Phone may not make calls yet.", Code.NO_ACCESS, refused)
     }
