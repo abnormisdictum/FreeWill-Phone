@@ -7,6 +7,7 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 ## What it does
 
 - **Favourites** as large photos, with buttons to call and to text. Hold one and carry it to change the order.
+- **Filter** People by account, by group, or by both at once, also within a search.
 - **Hold someone** for a menu: call, text, edit, share, join, move to another account, hide, delete.
 - **People** as a list or a grid, by first or last name, with letters to slide along.
 - **One card for each person**, also when several accounts and apps know them. Small print can say where each detail came from. Join and split cards as you like: every account keeps its own entry.

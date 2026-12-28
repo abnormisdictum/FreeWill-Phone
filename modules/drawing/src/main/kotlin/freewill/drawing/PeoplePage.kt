@@ -42,8 +42,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -55,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import freewill.contracts.Detail
 import freewill.contracts.Event
-import freewill.contracts.Filter
 import freewill.contracts.Form
 import freewill.contracts.Kind
 import freewill.contracts.Page
@@ -66,44 +69,35 @@ import freewill.contracts.View
 @Composable
 internal fun PeoplePage(view: View, drafts: Drafts, on: (Event) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val low = LocalRoom.current == Room.LOW
-    if (drafts.search.value != null) SearchRow(drafts, on)
-    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+    var line by remember { mutableStateOf(Rect.Zero) } // where the buttons are, for the bubble under them
+    val placed = Modifier.fillMaxWidth().onGloballyPositioned { line = Rect(it.positionOnScreen(), Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+    if (drafts.search.value != null) SearchRow(view, drafts, line, placed, on)
+    else Row(placed, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
         val colours = LocalPalette.current
         Title("People", Modifier.weight(1f), huge = !low)
         RoundButton(Icons.search, "Search") { drafts.search.value = "" }
+        FilterButton(view, line, on)
         RoundButton(Icons.gear, "Settings") { on(Event.Go(Page.SHOWN)) }
         RoundButton(Icons.plus, "New person", colours.accent, colours.onAccent) { on(Event.New()) }
     }
-    if (!low) Filters(view, on)
+    FilterLine(view, on)
     PeopleList(view, on = on)
 }
 
 @Composable
-private fun SearchRow(drafts: Drafts, on: (Event) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+private fun SearchRow(view: View, drafts: Drafts, line: Rect, modifier: Modifier, on: (Event) -> Unit) = Row(modifier, Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Field("", drafts.search.value.orEmpty(), Modifier.weight(1f).focusRequester(focus), hint = "Name, number or company") { drafts.search.value = it; on(Event.Search(it)) }
+    FilterButton(view, line, on)
     RoundButton(Icons.close, "Close the search") { drafts.search.value = null; on(Event.Search("")) }
-}
-
-/** Everyone, each account, each group. With one account and no group there is nothing to choose. */
-@Composable
-private fun Filters(view: View, on: (Event) -> Unit) {
-    val contacts = view.contacts ?: return
-    val accounts = contacts.accounts.filter { it.own && it.place !in view.choices.hidden }.let { if (it.size > 1) it else emptyList() }
-    if (accounts.isEmpty() && contacts.groups.isEmpty()) return
-    ChipRow {
-        Chip("Everyone", view.filter == Filter.Everyone) { on(Event.Show(Filter.Everyone)) }
-        accounts.forEach { Chip(it.label, view.filter == Filter.In(it.place)) { on(Event.Show(Filter.In(it.place))) } }
-        contacts.groups.forEach { Chip(it, view.filter == Filter.Group(it)) { on(Event.Show(Filter.Group(it))) } }
-    }
 }
 
 /** The people as the person wants them: a list or a grid, with the letters at the right. */
 @Composable
 internal fun PeopleList(view: View, menu: Boolean = true, on: (Event) -> Unit) {
     val people = view.shown
-    if (people.isEmpty()) return Text(if (view.contacts == null) "" else if (view.query.isNotEmpty()) "Nobody fits “${view.query}”." else "Nobody here yet.", style = Type.body, color = LocalPalette.current.soft)
+    if (people.isEmpty()) return Text(if (view.contacts == null) "" else nobody(view), style = Type.body, color = LocalPalette.current.soft)
     val letters = view.letters
     var under by remember { mutableStateOf<String?>(null) }
     Box(Modifier.fillMaxSize()) {
@@ -132,6 +126,16 @@ internal fun PeopleList(view: View, menu: Boolean = true, on: (Event) -> Unit) {
             if (letters.first().isNotEmpty()) LetterRail(letters.distinct(), under) { under = it }
         }
         under?.let { BigLetter(it, Modifier.align(Alignment.CenterEnd)) }
+    }
+}
+
+/** Why the list is empty. */
+private fun nobody(view: View): String {
+    val within = wordsOf(view.filter, view)
+    return when {
+        view.query.isNotEmpty() -> "Nobody" + (if (within.isEmpty()) "" else " in $within") + " fits “${view.query}”."
+        within.isNotEmpty() -> "Nobody is in $within."
+        else -> "Nobody here yet."
     }
 }
 
@@ -240,6 +244,7 @@ internal fun ChoosePage(view: View, drafts: Drafts, on: (Event) -> Unit) = Colum
     Title(if (joining) "Join with whom?" else if (view.page == Page.PHOTO_FOR) "Whose photo is this?" else "Add to whom?")
     if (view.page == Page.ADD_TO) WordButton("New person", Modifier.fillMaxWidth(), icon = Icons.plus) { on(Event.New(view.extra ?: Form())) }
     Field("", drafts.search.value.orEmpty(), hint = "Search") { drafts.search.value = it.ifEmpty { null }; on(Event.Search(it)) }
+    FilterLine(view, on)
     PeopleList(if (joining) view.only { it.id != view.current?.id } else view.only { true }, menu = false, on = on)
 }
 
@@ -256,6 +261,7 @@ fun PickScreen(view: View, kind: Kind?, photos: (String, Int) -> Bitmap?, on: (E
         if (!view.allowed) WordButton("Allow contacts", Modifier.fillMaxWidth()) { on(Event.Allow) }
         var search by remember { mutableStateOf("") }
         Field("", search, hint = "Search") { search = it; on(Event.Search(it)) }
+        FilterLine(view, on)
         PeopleList(view.only { kind == null || it.all(kind).isNotEmpty() }, menu = false) { event ->
             if (event is Event.Open) event.person.let { person -> if (kind == null) picked(person, null) else person.all(kind).singleOrNull()?.let { picked(person, it) } ?: run { several = person } }
         }

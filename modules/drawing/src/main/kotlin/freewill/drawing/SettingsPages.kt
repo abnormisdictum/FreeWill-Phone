@@ -98,7 +98,7 @@ internal fun AccountsPage(view: View, on: (Event) -> Unit) {
         Small("What you hide here is hidden in People and Favourites alike.")
     }, {
         Part("Groups, across all accounts") {
-            contacts.groups.forEach { group -> TellRow(group, contacts.people.count { group in it.groups }.let { if (it == 1) "1 person" else "$it people" }, { on(Event.Show(Filter.Group(group))); on(Event.Go(Page.PEOPLE)) }) }
+            contacts.groups.forEach { group -> TellRow(group, contacts.people.count { group in it.groups }.let { if (it == 1) "1 person" else "$it people" }, { on(Event.Show(Filter(group = group))); on(Event.Go(Page.PEOPLE)) }) }
             NewGroup(on)
         }
         TellRow("Find people who are here twice", "And make them one card", { on(Event.Go(Page.DOUBLES)) })

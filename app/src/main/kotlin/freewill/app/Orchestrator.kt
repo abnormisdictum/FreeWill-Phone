@@ -224,21 +224,19 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         reading = scope.launch { delay(CALM_MS); guarded { read() } }
     }
 
-    private fun still(filter: Filter, contacts: Contacts) = if (when (filter) {
-            Filter.Everyone -> true
-            is Filter.In -> contacts.account(filter.place) != null
-            is Filter.Group -> filter.name in contacts.groups
-        }) filter else Filter.Everyone
+    /** [filter] without what is no longer there. */
+    private fun still(filter: Filter, contacts: Contacts) = Filter(filter.place?.takeIf { contacts.account(it) != null }, filter.group?.takeIf(contacts.groups::contains))
 
     /** Has the people put in order for the lists, those alone who fit [query] if there is one. */
     private fun arrange(query: String? = null) = modules.finding.use { finding ->
         view.update { now ->
             val wanted = query ?: now.query
             val contacts = now.contacts ?: return@update now.copy(query = wanted)
-            val shown = finding.shown(contacts, now.choices, now.filter, wanted)
+            val all = finding.shown(contacts, now.choices, wanted)
+            val shown = finding.filtered(all, now.filter)
             // The people found stand by how well they fit, so no letters stand above them.
             val letters = if (wanted.isBlank()) finding.letters(shown, now.choices.byLast) else shown.map { "" }
-            now.copy(query = wanted, shown = shown, letters = letters, favourites = if (query == null) finding.favourites(contacts, now.choices) else now.favourites)
+            now.copy(query = wanted, shown = shown, letters = letters, counts = finding.counts(all, now.filter), favourites = if (query == null) finding.favourites(contacts, now.choices) else now.favourites)
         }
     }
 
