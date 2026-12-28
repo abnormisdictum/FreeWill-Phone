@@ -72,6 +72,7 @@ internal object Sample {
         form = Form(10, "Sam Frostberg", sam.details.take(5), "Brother", setOf("Close family")),
         deeds = listOf(Deed(NOON, "Looked for “Sam”", "Found 2 people"), Deed(NOON + 60_000, "Change Sam Frostberg", "Off, so it didn’t")),
         isPhoneApp = true, canBePhoneApp = true, sims = SIMS, usualSim = SIMS.last(), canSetSim = true, voicemail = setOf(SIMS.first()), past = past(), given = Given("770090"), dialled = people.take(2).map { Dialled(it, it.numbers.first()) },
+        log = "== THIS PHONE ==\nGoogle Pixel 6a, Android 16 (36)\nFreeWill Phone 0.5.0 (17)\n\n== ITS NOTES ==\n2026-12-28T07:41:09.412  Started\n2026-12-28T07:41:12.020  Go to RECENT\n2026-12-28T07:41:15.733  A call didn't work: [number] is busy",
         undos = listOf(Undo("a", NOON, "Sam Frostberg’s number", Undoing.Remove(listOf(10)))),
     )
 

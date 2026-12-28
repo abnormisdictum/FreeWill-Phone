@@ -9,9 +9,9 @@ import org.json.JSONObject
 
 /**
  * Reads and writes messages in the format of MCP, version 2026-07-28. It does nothing but that: [tools] says
- * what this app can do now, and [run] does it. The messages go from app to app on this phone, and no other way.
+ * what this app can do now, and [run] does it. [note] is told why something was refused. The messages go from app to app on this phone, and no other way.
  */
-class Mcp(private val version: String, private val known: (String) -> Tool?, private val tools: () -> List<Tool>, private val run: (Tool, Map<String, String>) -> Outcome) {
+class Mcp(private val version: String, private val known: (String) -> Tool?, private val tools: () -> List<Tool>, private val note: (String, Throwable?) -> Unit = { _, _ -> }, private val run: (Tool, Map<String, String>) -> Outcome) {
     /** What came of the latest changes, by the mark of each. */
     private val done = LinkedHashMap<String, Outcome>()
 
@@ -22,8 +22,10 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
             whole = Message.json(message)
             short(whole, Message(whole))
         } catch (broken: Broken) {
+            note("Refused a message: ${broken.message}", null)
             failure(whole, broken)
-        } catch (_: RuntimeException) {
+        } catch (fault: RuntimeException) {
+            note("A message couldn't be answered", fault)
             failure(whole, Broken(Broken.FAULT, "FreeWill Phone had a fault."))
         }
     }
@@ -47,7 +49,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         return synchronized(done) { done.getOrPut(asked.once) { checked(tool, asked) }.also { if (done.size > MOST_DONE) done.remove(done.keys.first()) } }
     }
 
-    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { Outcome(it, code = Code.BAD_REQUEST) } ?: run(tool, asked.values.mapValues { it.value.toString() })
+    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { why -> note("Refused ${tool.name}: $why", null); Outcome(why, code = Code.BAD_REQUEST) } ?: run(tool, asked.values.mapValues { it.value.toString() })
 
     /** What is wrong with the [values] for [tool], if anything. */
     private fun wrong(tool: Tool, values: Map<String, Any>): String? {

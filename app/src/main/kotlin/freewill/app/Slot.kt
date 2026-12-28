@@ -7,7 +7,7 @@ import kotlin.coroutines.cancellation.CancellationException
  * Holds one module and keeps its faults away from the rest. After a fault the module is made afresh
  * the next time it is used, three times at most; then it stays off until the person tries again.
  */
-class Slot<M : Any>(val name: String, private val onChange: () -> Unit, private val make: () -> M) {
+class Slot<M : Any>(val name: String, private val onChange: () -> Unit, private val onFault: (String, Throwable) -> Unit, private val make: () -> M) {
     private var module: M? = null
     private var faults = 0
 
@@ -40,7 +40,7 @@ class Slot<M : Any>(val name: String, private val onChange: () -> Unit, private 
         if (fault is Problem || fault is CancellationException) return fault
         module = null
         faults++
-        android.util.Log.e("FreeWillPhone", "$name stopped working", fault)
+        onFault("“$name” stopped working", fault)
         if (broken) onChange()
         return Problem("“$name” stopped working. Please try again.", cause = fault)
     }

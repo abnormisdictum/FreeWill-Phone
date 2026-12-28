@@ -6,8 +6,10 @@ import freewill.alerts.CallAlert
 import freewill.calls.Telephone
 import freewill.calls.Voicemail
 import freewill.log.CallLogBook
+import freewill.logbook.Logbook
 import freewill.contacts.PhoneContacts
 import freewill.contracts.Outcome
+import freewill.contracts.Problem
 import freewill.contracts.Tool
 import freewill.contracts.View
 import freewill.diary.Diary
@@ -50,16 +52,26 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, run: (
     val github = slot("GitHub") { GitHub() }
     val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "FreeWill-Phone-$version.apk" } }
     val installer = slot("Installer") { Installer(context) }
-    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, abilities()) } }, { toolbox.use { it.on(abilities()) } }, run) }
+    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, abilities()) } }, { toolbox.use { it.on(abilities()) } }, ::note, run) }
+    val logbook: Slot<Logbook> = slot("Debug log") { Logbook(context) { choices().verbose } }
 
     fun tryAgain(name: String) = slots.first { it.name == name }.tryAgain()
+
+    /** Puts [text] in the debug log. It must not hold the person's words, or anyone's name or number. */
+    fun note(text: String, fault: Throwable? = null) { try { logbook.use { it.note(text, fault) } } catch (_: Problem) { } }
+
+    /** As [note], for a small [step] that only a verbose log has. */
+    fun detail(step: String) { try { logbook.use { it.detail(step) } } catch (_: Problem) { } }
+
+    /** Notes where [problem] came from while doing [what], but not its message, which can hold a name. */
+    fun note(what: String, problem: Problem) = note("$what: ${problem.code} from ${problem.stackTrace.firstOrNull()}" + problem.cause?.let { ", because of ${it.javaClass.name}" }.orEmpty())
 
     /** The choices as they are kept, and not as shown, because the launcher may ask before there is a screen. */
     fun choices() = settings.use { it.read() }
 
     private fun abilities() = choices().abilities
 
-    private fun <M : Any> slot(name: String, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, make).also(slots::add)
+    private fun <M : Any> slot(name: String, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, ::note, make).also(slots::add)
 
     private companion object {
         /** Where new versions of this app come from. */

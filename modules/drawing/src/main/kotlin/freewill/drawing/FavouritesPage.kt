@@ -56,6 +56,7 @@ internal fun FavouritesPage(view: View, on: (Event) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (!low) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Title("Favourites", Modifier.weight(1f), huge = true)
+            RoundButton(Icons.gear, "Settings") { on(Event.Go(Page.SHOWN)) }
             if (LocalRoom.current != Room.WIDE) LauncherRing { on(Event.Go(Page.LAUNCHER)) }
         }
         val people = view.favourites

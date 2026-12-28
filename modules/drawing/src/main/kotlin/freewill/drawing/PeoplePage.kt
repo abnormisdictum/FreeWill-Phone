@@ -71,7 +71,7 @@ internal fun PeoplePage(view: View, drafts: Drafts, on: (Event) -> Unit) = Colum
         val colours = LocalPalette.current
         Title("People", Modifier.weight(1f), huge = !low)
         RoundButton(Icons.search, "Search") { drafts.search.value = "" }
-        RoundButton(Icons.sliders, "How people are shown") { on(Event.Go(Page.SHOWN)) }
+        RoundButton(Icons.gear, "Settings") { on(Event.Go(Page.SHOWN)) }
         RoundButton(Icons.plus, "New person", colours.accent, colours.onAccent) { on(Event.New()) }
     }
     if (!low) Filters(view, on)

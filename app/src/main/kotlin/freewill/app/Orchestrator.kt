@@ -62,6 +62,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     fun shown() {
         run { phone.look() }
         run(::seeContacts)
+        run { view.value.run { modules.detail("Opened. Phone app: $isPhoneApp, contacts allowed: $allowed, SIMs: ${sims.size}, launcher may: ${choices.abilities.joinToString()}") } }
     }
 
     /** Looks for a newer version of this app, if it is time to. */
@@ -116,6 +117,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     private fun inTurn(event: Event) = run {
+        modules.detail(if (event is Event.Go) "Go to ${event.page}" else "Do ${event.javaClass.simpleName}")
         when (event) {
             is PhoneEvent -> { phone.on(event); if (event == PhoneEvent.BecomePhoneApp) { seeContacts(); look() } }
             is Event.Go -> go(event.page)
@@ -158,6 +160,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             Event.LookForUpdate -> { say("Asking GitHub."); if (updates.look()) view.update { it.copy(notice = null) } else say("You have the newest version.") }
             Event.TakeUpdate -> updating = run { updates.install() }
             Event.LeaveUpdate -> { updating?.cancelAndJoin(); updates.later() }
+            Event.ShareLog -> modules.logbook.use { it.share() }
+            Event.ClearLog -> { modules.logbook.use { it.clear() }; look() }
             is Event.TryAgain -> { modules.tryAgain(event.module); read() }
         }
     }
@@ -184,6 +188,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         Page.DEEDS -> modules.diary.use { diary -> view.update { it.copy(deeds = diary.read()) } }
         Page.RECENT -> phone.read()
         Page.KEYPAD -> { phone.look(); phone.read() }
+        Page.LOG -> modules.logbook.use { log -> view.update { it.copy(log = log.read()) } }
         Page.UNDO -> modules.undo.use { undo -> view.update { it.copy(undos = undo.all()) } }
         Page.DOUBLES -> modules.finding.use { finding -> view.update { it.copy(doubles = finding.doubles(contacts(), it.contacts!!.people.filterNot(it.contacts!!::onlyInApps))) } }
         else -> Unit
@@ -331,9 +336,10 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     } catch (stopped: CancellationException) {
         throw stopped
     } catch (problem: Problem) {
+        modules.note("Not done", problem)
         say(problem.message)
     } catch (fault: Exception) {
-        android.util.Log.e("FreeWillPhone", "Unexpected", fault)
+        modules.note("Unexpected", fault)
         say("Something went wrong. Please try again.")
     }
 

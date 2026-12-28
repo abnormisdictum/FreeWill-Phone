@@ -1,6 +1,6 @@
 package freewill.contracts
 
-enum class Page { WELCOME, FAVOURITES, RECENT, PEOPLE, KEYPAD, VOICEMAIL, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO }
+enum class Page { WELCOME, FAVOURITES, RECENT, PEOPLE, KEYPAD, VOICEMAIL, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO, LOG }
 
 /** Whom the list shows: everyone, those in one account, or those in one group. */
 sealed interface Filter {
@@ -90,6 +90,8 @@ data class View(
     val davx5: Boolean = false,
     /** A newer version of this app, while the person is asked about it. */
     val update: Update? = null,
+    /** The debug log, while its page is open. */
+    val log: String = "",
     /** The modules that are off after they stopped working. */
     val broken: List<String> = emptyList(),
 ) {
@@ -144,6 +146,8 @@ sealed interface Event {
     data object TakeUpdate : Event
     /** Not now: also stops one that is on its way. */
     data object LeaveUpdate : Event
+    data object ShareLog : Event
+    data object ClearLog : Event
     data class TryAgain(val module: String) : Event
 }
 
