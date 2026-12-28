@@ -1,5 +1,6 @@
 package freewill.mcp
 
+import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -32,7 +33,7 @@ internal class Message(whole: JSONObject) {
     private fun checkVersion() {
         val version = about.optString("io.modelcontextprotocol/protocolVersion")
         if (version.isEmpty() || about.optJSONObject("io.modelcontextprotocol/clientCapabilities") == null) throw Broken(Broken.BAD_PARAMS, "The version or the client's capabilities are missing in _meta.")
-        if (version != VERSION) throw Broken(Broken.OTHER_VERSION, "Unsupported protocol version", JSONObject().put("supported", listOf(VERSION)).put("requested", version))
+        if (version != VERSION) throw Broken(Broken.OTHER_VERSION, "Unsupported protocol version", JSONObject().put("supported", JSONArray(listOf(VERSION))).put("requested", version))
     }
 
     /** The name of the tool that is called. */
@@ -42,7 +43,7 @@ internal class Message(whole: JSONObject) {
     val once: String get() = about.optString("io.github.abnormisdictum/requestId")
 
     /** The values for the tool. */
-    val values: Map<String, Any> get() = params.optJSONObject("arguments")?.let { given -> given.keys().asSequence().associateWith(given::get) }.orEmpty()
+    val values: Map<String, Any> get() = params.optJSONObject("arguments")?.let { given -> given.keys().asSequence().map { "$it" }.associateWith { given.get(it) } }.orEmpty()
 
     /** The mark of the ringing call that the launcher itself asked about. */
     val callId: String get() = about.optString("io.github.abnormisdictum/callId")
@@ -53,8 +54,8 @@ internal class Message(whole: JSONObject) {
     /** Which news the launcher wants to hear of, or null if it doesn't say. */
     val wanted: JSONObject? get() = params.optJSONObject("notifications")
 
-    /** Which earlier request is taken back. */
-    val takenBack: Any? get() = params.opt("requestId")
+    /** The id of the earlier request that is taken back, as [kept]. */
+    val takenBack: String? get() = params.opt("requestId")?.let(::kept)
 
     companion object {
         const val VERSION = "2026-07-28"
@@ -64,6 +65,10 @@ internal class Message(whole: JSONObject) {
         } catch (bad: JSONException) {
             throw Broken(Broken.NOT_JSON, "The message is not JSON.")
         }
+
+        /** An [id] as a text that can be kept, and that [given] makes the same id of again. */
+        fun kept(id: Any): String = JSONArray().put(id).toString()
+        fun given(kept: String): Any = JSONArray(kept).get(0)
 
         /** The id to answer to: a text or a whole number. */
         fun idOf(whole: JSONObject?): Any? = whole?.opt("id")?.takeIf { it is String || it is Int || it is Long }

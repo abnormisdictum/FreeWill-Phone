@@ -3,8 +3,13 @@ package freewill.diary
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.junit.rules.TemporaryFolder
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [29, 36])
 class DiaryTest {
     @get:Rule val folder = TemporaryFolder()
     private var time = 1_000_000L

@@ -27,7 +27,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
             Outcome(problem.message, code = problem.code)
         }
         if (tool.ability != Ability.THEME) note(tool, values, outcome)
-        if (outcome.code != null) modules().note("The launcher's ${tool.name} failed: ${outcome.code}") else modules().detail("The launcher's ${tool.name} is done")
+        if (outcome.code != null) modules().note("The launcher's ${tool.name} failed: ${outcome.code}") else "The launcher's ${tool.name} is done".let { if (tool.ability.ofCalls) modules().note(it) else modules().detail(it) }
         return outcome
     }
 

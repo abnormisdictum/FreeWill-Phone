@@ -1,1 +1,1 @@
-plugins { id("org.jetbrains.kotlin.jvm") }
+plugins { id("com.android.library") }
