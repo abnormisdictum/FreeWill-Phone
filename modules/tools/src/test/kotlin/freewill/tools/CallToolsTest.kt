@@ -59,6 +59,16 @@ class CallToolsTest {
         assertEquals("The SIM cards are Personal and Work. The phone asks each time which to call with.", CallTelling().sims(listOf(personal, work), null).sentence)
     }
 
+    @Test fun `warns of flight mode and of a call that goes on`() {
+        assertEquals("", CallTelling().hints(false, false))
+        assertEquals(" Flight mode is on, so this can only work over Wi-Fi. Another call is going on already.", CallTelling().hints(true, true))
+    }
+
+    @Test fun `what does something is never marked as only looking`() {
+        val looks = Toolbox().on(Ability.entries.filter { it.ofCalls }.toSet()).filter { it.looks }.map { it.name }
+        assertEquals(listOf("missed_calls", "recent_calls", "list_sims"), looks)
+    }
+
     @Test fun `never dials codes`() {
         listOf("*21*0123#", "#31#0123", "**62*123#", "tel:123", "12,34", "12;34").forEach { assertThrows(it, Problem::class.java) { Dialling().plain(it) } }
         assertEquals("+44 (0)7700 900-112", Dialling().plain(" +44 (0)7700 900-112"))

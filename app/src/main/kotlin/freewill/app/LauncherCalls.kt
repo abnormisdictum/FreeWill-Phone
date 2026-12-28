@@ -24,7 +24,7 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         "recent_calls" -> past(values.getValue("kind"), values.getValue("person"), values.getValue("since"), values.getValue("until"))
         "list_sims" -> modules().telephone.use { it.sims() to it.usualSim() }.let { (sims, usual) -> modules().callTelling.use { it.sims(sims, usual) } }
         "call" -> call(values.getValue("person"), simCalled(values["sim"].orEmpty()), values["speaker"] == "yes")
-        "call_voicemail" -> simCalled(values["sim"].orEmpty()).let { sim -> modules().telephone.use { it.callVoicemail(sim) }; Outcome("Calling your voicemail${with(sim)}.") }
+        "call_voicemail" -> voicemail(simCalled(values["sim"].orEmpty()))
         "answer_call" -> ringing().let { act(Act.Answer(it.id)); Outcome("You are talking to ${nameOf(it)}.") }
         "end_call" -> hangUp()
         "decline_call" -> decline(values.getValue("message"))
@@ -59,9 +59,19 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
     private fun call(said: String, sim: Sim?, speaker: Boolean): Outcome {
         val (name, number) = whomToCall(said)
         val asks = sim == null && modules().telephone.use { it.sims().size > 1 && it.usualSim() == null }
+        val hints = hints()
         modules().telephone.use { it.call(number, sim, speaker) }
-        return Outcome("Calling ${listOf(name, number).filter(String::isNotEmpty).joinToString(", ")}${with(sim)}." + if (asks) " Choose the SIM on the screen." else "")
+        return Outcome("Calling ${listOf(name, number).filter(String::isNotEmpty).joinToString(", ")}${with(sim)}." + (if (asks) " Choose the SIM on the screen." else "") + hints)
     }
+
+    private fun voicemail(sim: Sim?): Outcome {
+        val hints = hints()
+        modules().telephone.use { it.callVoicemail(sim) }
+        return Outcome("Calling your voicemail${with(sim)}.$hints")
+    }
+
+    /** What may keep a new call from working. It is looked up before that call is there itself. */
+    private fun hints() = modules().callTelling.use { telling -> telling.hints(modules().telephone.use { it.isInFlightMode }, now().all.any { it.stage != Stage.ENDED }) }
 
     /** The name and the number of whoever is [said]. Nobody is called while it isn't clear who or where. */
     private fun whomToCall(said: String): Pair<String, String> {

@@ -48,6 +48,10 @@ class CallTelling(private val zone: ZoneId = ZoneId.systemDefault()) {
 
     private fun timeOf(at: Long): LocalDateTime = Instant.ofEpochMilli(at).atZone(zone).toLocalDateTime()
 
+    /** What to say after the words that a call is made. */
+    fun hints(inFlightMode: Boolean, inCall: Boolean): String =
+        (if (inFlightMode) " Flight mode is on, so this can only work over Wi-Fi." else "") + if (inCall) " Another call is going on already." else ""
+
     fun sims(sims: List<Sim>, usual: Sim?): Outcome {
         val sentence = when {
             sims.isEmpty() -> "There is no SIM card for calls."

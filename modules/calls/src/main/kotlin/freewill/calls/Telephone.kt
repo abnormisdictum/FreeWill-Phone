@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import android.telecom.PhoneAccount
 import android.telecom.TelecomManager
 import freewill.contracts.Act
@@ -43,6 +44,8 @@ class Telephone(private val context: Context) {
     /** Android's page to change that. An app can't change it itself. */
     val simPage get() = Intent(TelecomManager.ACTION_CHANGE_PHONE_ACCOUNTS)
     val hasSimPage get() = context.packageManager.resolveActivity(simPage, 0) != null
+
+    val isInFlightMode get() = Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
 
     fun call(number: String, sim: Sim? = null, speaker: Boolean = false) = place(Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null), sim, speaker)
     fun callVoicemail(sim: Sim?) = place(Uri.fromParts(PhoneAccount.SCHEME_VOICEMAIL, "", null), sim)
