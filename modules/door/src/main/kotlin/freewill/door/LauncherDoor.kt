@@ -28,7 +28,7 @@ class LauncherDoor : ContentProvider() {
         } finally {
             Binder.restoreCallingIdentity(before)
         }
-        return Bundle().apply { putString(MESSAGE, answer) }
+        return Bundle().apply { if (answer != null) putString(MESSAGE, answer) }
     }
 
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, selectionArgs: Array<String>?, sortOrder: String?) = null

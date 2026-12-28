@@ -11,13 +11,19 @@ class McpTest {
     private val find = Tool("find_contact", "Find a contact", "Look someone up.", listOf(Need("person", "name"), Need("days", "days", number = true)), Ability.FIND, looks = true)
     private val delete = Tool("delete_contact", "Delete", "Delete someone.", listOf(Need("person", "name", listOf("Sam"))), Ability.JOIN, destroys = true)
     private var runs = 0
+    private var ran = emptyMap<String, String>()
+    private val room = object : Newsroom {
+        override fun open() = setOf(News.RINGING)
+        override fun read(news: News) = mapOf("id" to "c17", "name" to "Sam", "state" to "ringing")
+        override var listening: Listening? = null
+    }
     private var outcome: () -> Outcome = { Outcome("Done.", mapOf("people" to listOf(mapOf("name" to "Sam")))) }
-    private val mcp = Mcp("0.1.0", { name -> listOf(find, delete).find { it.name == name } }, { listOf(find) }) { _, _ -> runs++; outcome() }
+    private val mcp = Mcp("0.1.0", { name -> listOf(find, delete).find { it.name == name } }, { listOf(find) }, room) { _, values -> runs++; ran = values; outcome() }
 
     private fun about(version: String = "2026-07-28", once: String = "") = JSONObject().put("io.modelcontextprotocol/protocolVersion", version).put("io.modelcontextprotocol/clientCapabilities", JSONObject()).apply { if (once.isNotEmpty()) put("io.github.abnormisdictum/requestId", once) }
     private fun request(method: String, params: JSONObject = JSONObject(), about: JSONObject? = about()) = JSONObject().put("jsonrpc", "2.0").put("id", 1).put("method", method).put("params", params.putOpt("_meta", about)).toString()
     private fun call(tool: String, values: JSONObject, once: String = "") = request("tools/call", JSONObject().put("name", tool).put("arguments", values), about(once = once))
-    private fun ask(message: String) = JSONObject(mcp.answer(message))
+    private fun ask(message: String) = JSONObject(mcp.answer(message)!!)
     private fun errorOf(message: String) = ask(message).getJSONObject("error").getInt("code")
 
     @Test fun `says what it can do`() {
@@ -61,13 +67,54 @@ class McpTest {
     @Test fun `what is optional may be left out, and is empty then`() {
         val recent = Tool("recent_calls", "See calls", "List calls.", listOf(Need("person", "name", optional = true), Need("kind", "kind", listOf("made"), optional = true)), Ability.HISTORY, looks = true)
         var given = emptyMap<String, String>()
-        val calls = Mcp("0.6.0", { recent }, { listOf(recent) }) { _, values -> given = values; Outcome("Done.") }
-        val told = JSONObject(calls.answer(request("tools/list"))).getJSONObject("result").getJSONArray("tools").getJSONObject(0)
+        val calls = Mcp("0.6.0", { recent }, { listOf(recent) }, room) { _, values -> given = values; Outcome("Done.") }
+        val told = JSONObject(calls.answer(request("tools/list"))!!).getJSONObject("result").getJSONArray("tools").getJSONObject(0)
         assertEquals(0, told.getJSONObject("inputSchema").getJSONArray("required").length())
         assertEquals("calls", told.getJSONObject("_meta").getString("io.github.abnormisdictum/part"))
         calls.answer(call("recent_calls", JSONObject().put("kind", "")))
         assertEquals(mapOf("person" to "", "kind" to ""), given)
-        assertTrue(JSONObject(calls.answer(call("recent_calls", JSONObject().put("kind", "odd")))).getJSONObject("result").getBoolean("isError"))
+        assertTrue(JSONObject(calls.answer(call("recent_calls", JSONObject().put("kind", "odd")))!!).getJSONObject("result").getBoolean("isError"))
+    }
+
+    private fun listen(vararg uris: String, id: Any = "e1") = JSONObject(request("subscriptions/listen", JSONObject().put("notifications", JSONObject().put("resourcesListChanged", true).put("resourceSubscriptions", org.json.JSONArray(uris.toList()))))).put("id", id).toString()
+
+    @Test fun `tells only the news that are switched on`() {
+        assertTrue(ask(request("server/discover")).getJSONObject("result").getJSONObject("capabilities").getJSONObject("resources").getBoolean("subscribe"))
+        val list = ask(request("resources/list")).getJSONObject("result").getJSONArray("resources")
+        assertEquals(listOf("freewill://phone/ringing"), (0 until list.length()).map { list.getJSONObject(it).getString("uri") })
+        val read = ask(request("resources/read", JSONObject().put("uri", "freewill://phone/ringing"))).getJSONObject("result").getJSONArray("contents").getJSONObject(0)
+        assertEquals("Sam", JSONObject(read.getString("text")).getString("name"))
+        assertEquals(-32602, errorOf(request("resources/read", JSONObject().put("uri", "freewill://phone/missed"))))
+    }
+
+    @Test fun `remembers who listens until that is taken back`() {
+        val answer = ask(listen("freewill://phone/ringing", "freewill://phone/missed"))
+        assertEquals("notifications/subscriptions/acknowledged", answer.getString("method"))
+        assertFalse(answer.has("id"))
+        assertEquals("e1", answer.getJSONObject("params").getJSONObject("_meta").getString("io.modelcontextprotocol/subscriptionId"))
+        assertEquals(listOf<Any>("freewill://phone/ringing"), answer.getJSONObject("params").getJSONObject("notifications").getJSONArray("resourceSubscriptions").toList())
+        assertEquals(setOf(News.RINGING), room.listening!!.of)
+
+        val told = JSONObject(mcp.changed(room.listening!!, News.RINGING))
+        assertEquals("notifications/resources/updated" to "freewill://phone/ringing", told.getString("method") to told.getJSONObject("params").getString("uri"))
+        ask(listen("freewill://phone/ringing", id = 7))
+        assertEquals(7, JSONObject(mcp.choiceChanged(room.listening!!)).getJSONObject("params").getJSONObject("_meta").get("io.modelcontextprotocol/subscriptionId"))
+
+        fun cancel(id: Any) = mcp.answer(JSONObject().put("jsonrpc", "2.0").put("method", "notifications/cancelled").put("params", JSONObject().put("requestId", id)).toString())
+        assertEquals(null, cancel("e1"))
+        assertEquals("7", room.listening!!.id)
+        assertEquals(null, cancel(7))
+        assertEquals(null, room.listening)
+        assertEquals(-32602, errorOf(request("subscriptions/listen")))
+    }
+
+    @Test fun `the mark of a call comes from the launcher alone`() {
+        val values = JSONObject().put("person", "Sam").put("days", 3)
+        ask(request("tools/call", JSONObject().put("name", "find_contact").put("arguments", values), about().put("io.github.abnormisdictum/callId", "c17")))
+        assertEquals("c17", ran[CALL_ID])
+        ask(call("find_contact", values))
+        assertFalse(CALL_ID in ran)
+        assertTrue(ask(call("find_contact", values.put(CALL_ID, "c17"))).getJSONObject("result").getBoolean("isError"))
     }
 
     @Test fun `answers broken messages with the right error`() {
@@ -75,7 +122,7 @@ class McpTest {
         assertEquals(-32600, errorOf("[]"))
         assertEquals(-32600, errorOf("{\"jsonrpc\":\"2.0\",\"method\":\"tools/list\"}"))
         assertEquals(-32600, errorOf("\"" + "x".repeat(100_001) + "\""))
-        assertEquals(-32601, errorOf(request("resources/list")))
+        assertEquals(-32601, errorOf(request("prompts/list")))
         assertEquals(-32602, errorOf(request("tools/list", about = null)))
         assertEquals(-32602, errorOf(call("unknown", JSONObject())))
         assertEquals(-32022, errorOf(request("tools/list", about = about("2025-06-18"))))
@@ -84,7 +131,7 @@ class McpTest {
 
     @Test fun `a fault inside says nothing about itself`() {
         outcome = { error("secret") }
-        val answer = mcp.answer(call("find_contact", JSONObject().put("person", "Sam").put("days", 3)))
+        val answer = mcp.answer(call("find_contact", JSONObject().put("person", "Sam").put("days", 3)))!!
         assertEquals(-32603, JSONObject(answer).getJSONObject("error").getInt("code"))
         assertFalse("secret" in answer)
     }

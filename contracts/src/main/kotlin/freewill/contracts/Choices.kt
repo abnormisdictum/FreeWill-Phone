@@ -30,6 +30,8 @@ data class Choices(
     val newIn: Place? = null,
     /** What the launcher may do. Nothing until the person says so. */
     val abilities: Set<Ability> = emptySet(),
+    /** What the launcher is told as soon as it happens. */
+    val news: Set<News> = emptySet(),
     /** How many days back the launcher may look in the calls. */
     val callDays: Int = 30,
     /** Where the launcher may look. */

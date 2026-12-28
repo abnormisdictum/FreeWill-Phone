@@ -32,6 +32,7 @@ class CallDesk(private val app: PhoneApp, private val modules: Modules, private 
         notes.launch { modules.detail("Calls: ${calls.all.joinToString { "${it.stage}" }.ifEmpty { "none" }}, sound: ${calls.route}, muted: ${calls.muted}") }
         calls.all.find { it.trouble.isNotEmpty() }?.let { call -> notes.launch { modules.note("A call didn't work: ${call.trouble}") }; view.update { it.copy(notice = Notice(call.trouble)) } }
         if (before.first == null && calls.first != null) app.orchestrator.called()
+        app.news.changed(before, calls)
         // A call that someone makes opens its screen here. When the phone rings, Android decides, by the notification.
         if (calls.all.any { it.stage == Stage.CALLING || it.stage == Stage.WHICH_SIM } && before.all.none { it.stage == Stage.CALLING || it.stage == Stage.WHICH_SIM }) guarded { app.startActivity(app.screens.call()) }
     }

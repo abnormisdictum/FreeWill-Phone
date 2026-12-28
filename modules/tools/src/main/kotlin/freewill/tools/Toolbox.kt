@@ -33,9 +33,9 @@ class Toolbox {
             Tool("missed_calls", "See missed calls", "List the calls the user missed lately.", emptyList(), Ability.MISSED, looks = true),
             Tool("recent_calls", "See call history", "List calls, with one person or everyone, of a time frame.", listOf(Need("person", "name, part of a name, or number; leave out for everyone", optional = true), Need("kind", "which calls", listOf("all", "missed", "received", "made"), optional = true), SINCE, UNTIL), Ability.HISTORY, looks = true),
             Tool("list_sims", "See SIM cards", "List the SIM cards for calls.", emptyList(), Ability.SIMS, looks = true),
-            Tool("call", "Make a call", "Call or ring someone.", listOf(Need("person", "name, relation or number")) + sim + Need("speaker", "yes or no", listOf("yes", "no"), optional = true), Ability.CALL),
+            Tool("call", "Make a call", "Call or ring someone.", listOf(Need("person", "name, relation or number")) + sim + SPEAKER, Ability.CALL),
             Tool("call_voicemail", "Call your voicemail", "Call the voicemail.", sim, Ability.CALL),
-            Tool("answer_call", "Answer the call", "Pick up the ringing call.", emptyList(), Ability.ANSWER),
+            Tool("answer_call", "Answer the call", "Pick up the ringing call.", listOf(SPEAKER), Ability.ANSWER),
             Tool("end_call", "Hang up", "Hang up the call that goes on.", emptyList(), Ability.HANG_UP),
             Tool("decline_call", "Decline the call", "Decline the ringing call, with a text if wanted.", listOf(Need("message", "exact words to text the caller; leave out for none", optional = true)), Ability.HANG_UP),
             Tool("block_number", "Block or unblock a number", "Block or unblock a phone number.", listOf(Need("number", "phone number"), Need("what", "which of them", listOf("block", "unblock"))), Ability.BLOCK, destroys = true),
@@ -47,6 +47,7 @@ class Toolbox {
 
     companion object {
         private val SIM = Need("sim", "name of the SIM; only if named", optional = true)
+        private val SPEAKER = Need("speaker", "yes or no", listOf("yes", "no"), optional = true)
         private val SINCE = Need("since", "like 5 hours, 2 days, today, yesterday or 2026-12-31 18:00", optional = true)
         private val UNTIL = Need("until", "the same way; leave out for now", optional = true)
         private val PERSON = listOf(Need("person_id", "id from find_contact"), Need("person", "the name with that id"))

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import freewill.contracts.Ability
 import freewill.contracts.Choices
+import freewill.contracts.News
 import freewill.contracts.Place
 import freewill.contracts.Shape
 
@@ -24,6 +25,7 @@ class SettingsHandler(context: Context) {
         onlyInApps = store.getBoolean("onlyInApps", false),
         newIn = store.getString("newIn", null)?.let(::place),
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
+        news = lines("news").mapNotNull { name -> News.entries.find { it.name == name } }.toSet(),
         callDays = store.getInt("callDays", Choices().callDays),
         launcherIn = lines("launcherIn").map(::place).toSet(),
         secret = lines("secret").mapNotNull(String::toLongOrNull).toSet(),
@@ -47,6 +49,7 @@ class SettingsHandler(context: Context) {
         putBoolean("onlyInApps", choices.onlyInApps)
         putString("newIn", choices.newIn?.let(::text))
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
+        putStringSet("news", choices.news.map { it.name }.toSet())
         putInt("callDays", choices.callDays)
         putStringSet("launcherIn", choices.launcherIn.map(::text).toSet())
         putStringSet("secret", choices.secret.map(Long::toString).toSet())

@@ -29,6 +29,6 @@ data class Outcome(val sentence: String, val data: Map<String, Any> = emptyMap()
 
 /** Who answers the launcher's messages. */
 fun interface Answerer {
-    /** The answer to [message] from the app [caller] that runs as [uid]. */
-    fun answer(caller: String?, uid: Int, message: String): String
+    /** The answer to [message] from the app [caller] that runs as [uid], or null when it needs none. */
+    fun answer(caller: String?, uid: Int, message: String): String?
 }
