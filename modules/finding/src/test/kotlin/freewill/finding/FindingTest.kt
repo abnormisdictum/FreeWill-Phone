@@ -35,6 +35,15 @@ class FindingTest {
         assertEquals(emptyList<Long>(), found(" "))
     }
 
+    @Test fun `finds someone by any part of a long name`() {
+        val smith = person(1, "Sam Smith, ABB automation")
+        val lee = person(2, "Ann Lee", details = arrayOf(Detail(Kind.COMPANY, "ABB Robotics")))
+        fun names(said: String) = finding.find(said, listOf(smith, lee)).map { it.name }
+        listOf("Sam Smith", "sam smi", "Smith Sam", "Sam ABB", "Sam automation").forEach { assertEquals(it, listOf(smith.name), names(it)) }
+        assertEquals(listOf(lee.name), names("Ann ABB"))
+        assertEquals(emptyList<String>(), names("Sam Jones"))
+    }
+
     @Test fun `a search shows whole words before parts of words`() {
         val people = listOf("Gregory Abel", "Greg Young", "Rickardo Armino", "Rick Gervees", "Zoe Greg").mapIndexed { at, name -> person(at + 10L, name) }
         val all = contacts.copy(people = people)
