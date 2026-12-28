@@ -1,0 +1,4 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- To vibrate again when the phone rings on after a pause. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+</manifest>

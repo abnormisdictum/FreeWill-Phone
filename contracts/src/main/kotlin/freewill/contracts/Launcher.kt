@@ -15,7 +15,7 @@ data class Tool(
     val about: String,
     val needs: List<Need>,
     /** The switch that it is behind. */
-    val ability: Ability,
+    val ability: Switch,
     /** Whether it only looks. Everything else gets the launcher's yes first. */
     val looks: Boolean = false,
     /** Whether something is overwritten or deleted. */

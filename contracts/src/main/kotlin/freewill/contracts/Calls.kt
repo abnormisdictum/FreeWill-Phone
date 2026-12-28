@@ -63,6 +63,9 @@ sealed interface Act {
 /** Whoever wants to know about calls. The app itself is one, as Android starts it for a call without any screen. */
 interface CallListener {
     fun onCalls(calls: Calls)
+
+    /** The ringing was silenced, by the person or by this app. */
+    fun onSilenced()
     fun act(act: Act)
 }
 

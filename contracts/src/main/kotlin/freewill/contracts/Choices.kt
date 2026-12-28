@@ -8,8 +8,11 @@ enum class Accent { GREEN, TEAL, BLUE, VIOLET, BERRY, RED, GOLD, SLATE }
 /** How a photo is cut out on the screen. The photo itself stays square. */
 enum class Shape { CIRCLE, ROUNDED, SQUARE, ARCH, LEAF }
 
-/** What the launcher may do here, each with a switch of its own. Those [ofCalls] work only while this is the phone app. */
-enum class Ability(val ofCalls: Boolean = false) { MISSED(true), HISTORY(true), SIMS(true), CALL(true), ANSWER(true), HANG_UP(true), BLOCK(true), FIND, ADDRESSES, NOTES, CHANGE, JOIN, THEME }
+/** Something the person switches on for the launcher. What is [ofCalls] works only while this is the phone app. */
+interface Switch { val ofCalls: Boolean }
+
+/** What the launcher may do here, each with a switch of its own. */
+enum class Ability(override val ofCalls: Boolean = false) : Switch { MISSED(true), HISTORY(true), SIMS(true), CALL(true), ANSWER(true), HANG_UP(true), BLOCK(true), FIND, ADDRESSES, NOTES, CHANGE, JOIN, THEME }
 
 /** Everything the person chose in settings. */
 data class Choices(
@@ -48,6 +51,9 @@ data class Choices(
     /** Whether the debug log also has every small step. */
     val verbose: Boolean = false,
 ) {
+    /** All that is switched on for the launcher. */
+    val switches: Set<Switch> get() = abilities + news
+
     fun shapeOf(person: Person) = person.entries.firstNotNullOfOrNull { shapes[it.id] } ?: shape
     fun isSecret(person: Person) = person.entries.any { it.id in secret }
     fun isAway(person: Person) = person.entries.any { it.id in away }
