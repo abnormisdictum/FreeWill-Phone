@@ -24,7 +24,7 @@ class FindingTest {
     private val contacts = Contacts(listOf(seven, sam, office, kathryn, elodie, stranger), listOf(Account(family, "Family", "DAVx5", Origin.SYNCED), Account(work, "Work", "DAVx5", Origin.SYNCED), Account(whatsapp, "WhatsApp", "WhatsApp", Origin.APP)))
 
     private fun found(said: String) = finding.find(said, contacts.people).map { it.id }
-    private fun shown(choices: Choices = Choices(), filter: Filter = Filter.Everyone, query: String = "") = finding.shown(contacts, choices, filter, query).map { it.id }
+    private fun shown(choices: Choices = Choices(), filter: Filter = Filter(), query: String = "") = finding.filtered(finding.shown(contacts, choices, query), filter).map { it.id }
 
     @Test fun `finds the closest name first`() {
         assertEquals(listOf(1L), found("sam frostberg"))
@@ -47,7 +47,7 @@ class FindingTest {
     @Test fun `a search shows whole words before parts of words`() {
         val people = listOf("Gregory Abel", "Greg Young", "Rickardo Armino", "Rick Gervees", "Zoe Greg").mapIndexed { at, name -> person(at + 10L, name) }
         val all = contacts.copy(people = people)
-        fun names(query: String) = finding.shown(all, Choices(), Filter.Everyone, query).map { it.name }
+        fun names(query: String) = finding.shown(all, Choices(), query).map { it.name }
         assertEquals(listOf("Greg Young", "Zoe Greg", "Gregory Abel"), names("greg"))
         assertEquals(listOf("Rick Gervees", "Rickardo Armino"), names("Rick"))
         assertEquals(listOf("Rick Gervees"), names("rick g"))
@@ -56,9 +56,9 @@ class FindingTest {
 
     @Test fun `a search among many people takes no time`() {
         val many = contacts.copy(people = List(5_000) { person(it + 10L, "Greg$it Person${it % 700}", number = "+46 70 ${1_000_000 + it}", details = arrayOf(Detail(Kind.EMAIL, "greg$it@example.org"))) })
-        finding.shown(many, Choices(), Filter.Everyone)
+        finding.shown(many, Choices())
         val from = System.nanoTime()
-        repeat(20) { finding.shown(many, Choices(), Filter.Everyone, "greg$it") }
+        repeat(20) { finding.shown(many, Choices(), "greg$it") }
         val each = (System.nanoTime() - from) / 20 / 1_000_000
         println("One search among 5000 people: $each ms")
         assertTrue("$each ms", each < 50)
@@ -75,14 +75,25 @@ class FindingTest {
     @Test fun `sorts by the first or the last name, with letters before signs`() {
         assertEquals(listOf(4L, 3L, 1L, 2L, 5L), shown())
         assertEquals(listOf(4L, 1L, 3L, 2L, 5L), shown(Choices(byLast = true)))
-        assertEquals(listOf("E", "K", "S", "S", "#"), finding.letters(finding.shown(contacts, Choices(), Filter.Everyone), false))
+        assertEquals(listOf("E", "K", "S", "S", "#"), finding.letters(finding.shown(contacts, Choices()), false))
     }
 
     @Test fun `shows only what isn't hidden`() {
         assertEquals(listOf(4L, 1L, 5L), shown(Choices(hidden = setOf(work))))
         assertEquals(6, shown(Choices(onlyInApps = true)).size)
-        assertEquals(listOf(3L, 2L), shown(filter = Filter.In(work)))
-        assertEquals(listOf(1L), shown(filter = Filter.Group("Climbing")))
+        assertEquals(listOf(3L, 2L), shown(filter = Filter(work)))
+        assertEquals(listOf(1L), shown(filter = Filter(group = "Climbing")))
+    }
+
+    @Test fun `an account and a group filter together, and each counts within the other`() {
+        val all = finding.shown(contacts.copy(people = contacts.people.map { if (it.id == 2L) it.copy(details = it.details + Detail(Kind.GROUP, "Climbing") + Detail(Kind.GROUP, "Team")) else it }), Choices())
+        assertEquals(listOf(2L), finding.filtered(all, Filter(work, "Climbing")).map { it.id })
+        assertEquals(emptyList<Long>(), finding.filtered(all, Filter(family, "Team")).map { it.id })
+        val counts = finding.counts(all, Filter(work, "Climbing"))
+        assertEquals(mapOf(family to 1, work to 1) to 2, counts.places to counts.anyPlace)
+        assertEquals(mapOf("Climbing" to 1, "Team" to 1) to 2, counts.groups to counts.anyGroup)
+        assertEquals(5, finding.counts(all, Filter()).anyPlace)
+        assertEquals(listOf(2L), shown(filter = Filter(work), query = "sam"))
     }
 
     @Test fun `shows nobody who was hidden, and favourites in their own order`() {

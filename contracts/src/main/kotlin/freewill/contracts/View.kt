@@ -2,12 +2,11 @@ package freewill.contracts
 
 enum class Page { WELCOME, FAVOURITES, RECENT, PEOPLE, KEYPAD, VOICEMAIL, PERSON, SOURCES, JOIN, ADD_TO, PHOTO_FOR, SAME, DOUBLES, FORM, PHOTO, SHOWN, ACCOUNTS, HIDDEN, LOOK, LAUNCHER, DEEDS, UNDO, LOG }
 
-/** Whom the list shows: everyone, those in one account, or those in one group. */
-sealed interface Filter {
-    data object Everyone : Filter
-    data class In(val place: Place) : Filter
-    data class Group(val name: String) : Filter
-}
+/** Whom the list shows: those in one account, in one group, or in both. Without either it is everyone. */
+data class Filter(val place: Place? = null, val group: String? = null)
+
+/** How many people each choice of the filter would leave: the accounts within the chosen group, and the groups within the chosen account. */
+data class Counts(val places: Map<Place, Int> = emptyMap(), val anyPlace: Int = 0, val groups: Map<String, Int> = emptyMap(), val anyGroup: Int = 0)
 
 /** A card being written: of the person with [entry], or a new one that is kept in [place]. */
 data class Form(
@@ -46,7 +45,8 @@ data class View(
     val letters: List<String> = emptyList(),
     /** The favourites among those not hidden, in order. */
     val favourites: List<Person> = emptyList(),
-    val filter: Filter = Filter.Everyone,
+    val filter: Filter = Filter(),
+    val counts: Counts = Counts(),
     /** What is written in the search, or nothing. */
     val query: String = "",
     /** The person on the screen, by one of their entries, which stays the same when cards are joined or split. */

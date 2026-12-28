@@ -17,6 +17,7 @@ internal object Icons {
     val check = icon("M5 12.5l4.5 4.5L19 7")
     val plus = icon("M12 5v14M5 12h14")
     val search = icon("M4.5 11a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0zM16 16l5 5")
+    val funnel = icon("M4 6h16M7 12h10M10 18h4")
     val phone = icon("M6 3h3l2 5-2.5 1.8a12 12 0 0 0 5.7 5.7L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z")
     val hangUp = icon("M3 15.500c-.8-1.700-.5-3.300.8-4.500C6 9 9 8 12 8s6 1 8.200 3c1.300 1.200 1.600 2.800.8 4.500l-4.600-1.200v-2.600c-2.800-.9-6-.9-8.800 0v2.600z")
     val text = icon("M4 5h16v11H9l-5 4z")

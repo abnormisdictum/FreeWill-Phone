@@ -2,11 +2,13 @@ package freewill.finding
 
 import freewill.contracts.Choices
 import freewill.contracts.Contacts
+import freewill.contracts.Counts
 import freewill.contracts.Filter
 import freewill.contracts.Kind
 import freewill.contracts.Dialled
 import freewill.contracts.Match
 import freewill.contracts.Person
+import freewill.contracts.Place
 import freewill.contracts.same
 import java.text.Normalizer
 
@@ -17,9 +19,9 @@ class Finding {
     /** What was worked out about [people] is kept until the contacts change, so that a search has nothing left to prepare. */
     private fun bookOf(people: List<Person>): Book = book.takeIf { it.people === people } ?: Book(people).also { book = it }
 
-    /** The people that the list shows, in order: those with whole words of [query] first, then by name. */
-    fun shown(contacts: Contacts, choices: Choices, filter: Filter, query: String = ""): List<Person> {
-        val shown = bookOf(contacts.people).sorted(choices.byLast).filter { isShown(it.person, contacts, choices) && passes(it.person, filter) }
+    /** The people that can be listed, in order: those with whole words of [query] first, then by name. */
+    fun shown(contacts: Contacts, choices: Choices, query: String = ""): List<Person> {
+        val shown = bookOf(contacts.people).sorted(choices.byLast).filter { isShown(it.person, contacts, choices) }
         return searched(shown, query).map { it.person }
     }
 
@@ -31,7 +33,7 @@ class Finding {
     }
 
     /** The favourites whom the list shows, in the person's own order. New ones come last. */
-    fun favourites(contacts: Contacts, choices: Choices): List<Person> = shown(contacts, choices, Filter.Everyone).filter { it.favourite }.sortedBy { person -> choices.order.indexOfFirst(person::has).let { if (it < 0) choices.order.size else it } }
+    fun favourites(contacts: Contacts, choices: Choices): List<Person> = shown(contacts, choices).filter { it.favourite }.sortedBy { person -> choices.order.indexOfFirst(person::has).let { if (it < 0) choices.order.size else it } }
 
     /** Under which letter each of [people] stands. */
     fun letters(people: List<Person>, byLast: Boolean): List<String> = people.map { letter(nameIn(it, byLast)) }
@@ -40,11 +42,19 @@ class Finding {
     private fun isShown(person: Person, contacts: Contacts, choices: Choices): Boolean =
         !choices.isAway(person) && person.entries.any { it.place !in choices.hidden } && (choices.onlyInApps || !contacts.onlyInApps(person))
 
-    private fun passes(person: Person, filter: Filter) = when (filter) {
-        Filter.Everyone -> true
-        is Filter.In -> person.entries.any { it.place == filter.place }
-        is Filter.Group -> filter.name in person.groups
+    /** Those of [people] whom [filter] leaves. */
+    fun filtered(people: List<Person>, filter: Filter): List<Person> = people.filter { isIn(it, filter.place) && isIn(it, filter.group) }
+
+    private fun isIn(person: Person, place: Place?) = place == null || person.entries.any { it.place == place }
+    private fun isIn(person: Person, group: String?) = group == null || group in person.groups
+
+    /** How many of [people] each choice would leave, next to what [filter] has chosen on the other side. */
+    fun counts(people: List<Person>, filter: Filter): Counts {
+        val (inGroup, inPlace) = people.filter { isIn(it, filter.group) } to people.filter { isIn(it, filter.place) }
+        return Counts(tally(inGroup) { person -> person.entries.map { it.place } }, inGroup.size, tally(inPlace) { it.groups }, inPlace.size)
     }
+
+    private fun <T> tally(people: List<Person>, of: (Person) -> Iterable<T>): Map<T, Int> = people.flatMap { of(it).toSet() }.groupingBy { it }.eachCount()
 
     /**
      * Whom [said] can mean, the closest kind of match alone: the exact name before a part of it, before one
