@@ -14,9 +14,12 @@ import java.time.temporal.ChronoUnit
  * Notes on this phone what the app does and what goes wrong, for the person to share when something
  * fails. It never leaves by itself. With [verbose] it also notes every small step. Phone numbers are never in it.
  */
-class Logbook(private val context: Context, private val verbose: () -> Boolean) {
+class Logbook(private val context: Context, private val system: (Long) -> String = ::systemNotes, private val verbose: () -> Boolean) {
     private val file = File(context.filesDir, "log.txt")
     private val older = File(context.filesDir, "log-older.txt")
+
+    /** When the person last cleared the log. Nothing from before is shown or shared. */
+    private val cleared = File(context.filesDir, "log-cleared.txt")
 
     fun note(text: String, fault: Throwable? = null) = write(text + fault?.let { "\n" + Log.getStackTraceString(it) }.orEmpty())
 
@@ -35,10 +38,13 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
     /** All there is to share: the phone, how the app ended lately, its notes, and what Android noted about it. */
     fun read(): String = listOf(
         "THIS PHONE" to aboutPhone(context),
-        "HOW THE APP ENDED LATELY" to lastEnds(context),
+        "HOW THE APP ENDED LATELY" to lastEnds(context, clearedAt()),
         "ITS NOTES" to notes(),
-        "ANDROID'S NOTES ABOUT IT" to systemNotes(),
+        "ANDROID'S NOTES ABOUT IT" to system(clearedAt()),
     ).joinToString("\n\n") { (title, text) -> "== $title ==\n${text.trim().ifEmpty { "Nothing." }}" }.let(::withoutNumbers)
+
+    /** The app's own last notes, as many as fit in [most] letters. */
+    fun latest(most: Int): String = notes().takeLast(most)
 
     /** Lets the person choose where the log goes. */
     fun share() {
@@ -49,11 +55,15 @@ class Logbook(private val context: Context, private val verbose: () -> Boolean) 
         context.startActivity(Intent.createChooser(send, "Share the log").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** Empties the log. What Android keeps can't be deleted, so it is left out from now on. */
     @Synchronized fun clear() {
+        cleared.writeText("${System.currentTimeMillis()}")
         file.delete()
         older.delete()
         File(context.cacheDir, "log").deleteRecursively()
     }
+
+    private fun clearedAt() = if (cleared.exists()) cleared.readText().toLongOrNull() ?: 0 else 0
 
     @Synchronized private fun notes() = listOf(older, file).filter(File::exists).joinToString("") { it.readText() }
 
