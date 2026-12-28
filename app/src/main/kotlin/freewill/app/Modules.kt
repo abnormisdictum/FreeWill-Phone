@@ -2,6 +2,8 @@ package freewill.app
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
 import freewill.announcing.LauncherLine
 import freewill.alerts.CallAlert
 import freewill.blocking.Blocking
@@ -13,6 +15,7 @@ import freewill.contacts.PhoneContacts
 import freewill.contracts.Newsroom
 import freewill.contracts.Outcome
 import freewill.contracts.Problem
+import freewill.contracts.Switch
 import freewill.contracts.Tool
 import freewill.contracts.View
 import freewill.diary.Diary
@@ -22,6 +25,8 @@ import freewill.github.GitHub
 import freewill.links.Links
 import freewill.mcp.Mcp
 import freewill.photos.Photos
+import freewill.ringing.PhoneBell
+import freewill.ringing.Ringing
 import freewill.security.Security
 import freewill.settings.SettingsHandler
 import freewill.tools.CallPicking
@@ -51,6 +56,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
     val telephone = slot("Calls") { Telephone(context) }
     val voicemail = slot("Voicemail") { Voicemail(context) }
     val log = slot("Recent calls") { CallLogBook(context) }
+    val ringing = slot("Ringing") { Ringing(PhoneBell(context)) { after, job -> Handler(Looper.getMainLooper()).postDelayed(job, after) } }
     val alert = slot("Notifications") { CallAlert(context, Intent(context, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     val undo = slot("Undo") { UndoStore(File(context.filesDir, "undo")) }
     val diary = slot("What the launcher did") { Diary(File(context.filesDir, "deeds.txt")) }
@@ -85,7 +91,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
     fun choices() = settings.use { it.read() }
 
     /** What is switched on and can work now: calls belong to the phone app. */
-    private fun abilities() = choices().abilities.let { all -> if (all.none { it.ofCalls } || telephone.use { it.isPhoneApp }) all else all.filterNot { it.ofCalls }.toSet() }
+    private fun abilities(): Set<Switch> = choices().switches.let { all -> if (all.none { it.ofCalls } || telephone.use { it.isPhoneApp }) all else all.filterNot { it.ofCalls }.toSet() }
 
     private fun <M : Any> slot(name: String, make: () -> M) = Slot(name, { view.update { now -> now.copy(broken = slots.filter { it.broken }.map { it.name }) } }, ::note, make).also(slots::add)
 

@@ -26,6 +26,7 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         "list_sims" -> modules().telephone.use { it.sims() to it.usualSim() }.let { (sims, usual) -> modules().callTelling.use { it.sims(sims, usual) } }
         "call" -> call(values.getValue("person"), simCalled(values["sim"].orEmpty()), values["speaker"] == "yes")
         "call_voicemail" -> voicemail(simCalled(values["sim"].orEmpty()))
+        "pause_ringing" -> pause(ringing(values[CALL_ID]))
         "answer_call" -> ringing(values[CALL_ID]).let { act(Act.Answer(it.id, values["speaker"] == "yes")); Outcome("You are talking to ${nameOf(it)}.") }
         "end_call" -> hangUp()
         "decline_call" -> decline(ringing(values[CALL_ID]), values.getValue("message"))
@@ -97,11 +98,11 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
     // In a call.
 
     /**
-     * Whether [tool] may be used while the phone is locked: only to answer or decline a call that the launcher names
+     * Whether [tool] may be used while the phone is locked: only to pause, answer or decline a call that the launcher names
      * by its mark. If that one doesn't ring any more, [ringing] refuses. Words to be sent need the phone unlocked.
      */
     fun worksLocked(tool: Tool, values: Map<String, String>): Boolean =
-        !values[CALL_ID].isNullOrEmpty() && (tool.name == "answer_call" || tool.name == "decline_call" && values["message"].isNullOrBlank())
+        !values[CALL_ID].isNullOrEmpty() && (tool.name == "answer_call" || tool.name == "pause_ringing" || tool.name == "decline_call" && values["message"].isNullOrBlank())
 
     /** The call that rings now. It must be the one with this [mark], if there is one. */
     private fun ringing(mark: String?): Call {
@@ -109,6 +110,8 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         return if (mark == null) rings.firstOrNull() ?: throw Problem("Nobody is calling now.", Code.NOT_FOUND)
         else rings.find { it.id == mark } ?: throw Problem("That call no longer rings.", Code.CHANGED)
     }
+
+    private fun pause(call: Call) = Outcome(if (modules().ringing.use { it.pause(call.id, call.number) }) "The ringing is paused." else "The phone rings without a sound.")
 
     /** Hangs up on whoever can be heard, or else on whoever is on hold. */
     private fun hangUp(): Outcome {

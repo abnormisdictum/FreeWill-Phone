@@ -25,7 +25,7 @@ Nothing, until you switch it on under the orange ring. Each ability has a switch
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
-With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and answer or decline that call, and nothing else.
+With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and pause the ringing, answer or decline that call, and nothing else. A paused phone rings on by itself after 12 seconds.
 
 ## Making it your phone app
 
@@ -43,6 +43,7 @@ Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android 
 | `photos` | Loads pictures and cuts photos out of them |
 | `drawing` | Draws every page |
 | `calls` | Makes calls, and passes on what is done in them |
+| `ringing` | Pauses the ringing while the launcher asks, and rings on |
 | `log` | Reads the list of calls and takes lines out |
 | `blocking` | Blocks numbers in Android's own list, and unblocks them |
 | `alerts` | Shows Android's notification of a call |

@@ -3,19 +3,21 @@ package freewill.tools
 import freewill.contracts.Ability
 import freewill.contracts.Kind
 import freewill.contracts.Need
+import freewill.contracts.News
+import freewill.contracts.Switch
 import freewill.contracts.Theme
 import freewill.contracts.Tool
 
-/** What the launcher can ask this app to do. Which of it, the person decides with one switch for each [Ability]. */
+/** What the launcher can ask this app to do. Which of it, the person decides with one [Switch] for each ability. */
 class Toolbox {
 
     /** The tools that are switched on, always in the same order. */
-    fun on(abilities: Set<Ability>): List<Tool> = all(abilities).filter { it.ability in abilities }
+    fun on(abilities: Set<Switch>): List<Tool> = all(abilities).filter { it.ability in abilities }
 
     /** The tool called [name], also when it is off. */
-    fun find(name: String, abilities: Set<Ability>): Tool? = all(abilities).find { it.name == name }
+    fun find(name: String, abilities: Set<Switch>): Tool? = all(abilities).find { it.name == name }
 
-    private fun all(abilities: Set<Ability>): List<Tool> = calls(abilities) + listOf(
+    private fun all(abilities: Set<Switch>): List<Tool> = calls(abilities) + listOf(
         Tool("find_contact", "Find a contact", "Look up a person's numbers, email and relation.", listOf(Need("person", "name, relation or number")), Ability.FIND, looks = true),
         Tool("find_doubles", "Find doubles", "List people who are in the contacts twice.", emptyList(), Ability.FIND, looks = true),
         Tool("upcoming_birthdays", "See birthdays", "List the birthdays of the next days.", listOf(Need("days", "how many days ahead", number = true)), Ability.ADDRESSES, looks = true),
@@ -28,13 +30,14 @@ class Toolbox {
     )
 
     /** The SIM can only be named by someone who may see which there are. */
-    private fun calls(abilities: Set<Ability>): List<Tool> = (if (Ability.SIMS in abilities) listOf(SIM) else emptyList()).let { sim ->
+    private fun calls(abilities: Set<Switch>): List<Tool> = (if (Ability.SIMS in abilities) listOf(SIM) else emptyList()).let { sim ->
         listOf(
             Tool("missed_calls", "See missed calls", "List the calls the user missed lately.", emptyList(), Ability.MISSED, looks = true),
             Tool("recent_calls", "See call history", "List calls, with one person or everyone, of a time frame.", listOf(Need("person", "name, part of a name, or number; leave out for everyone", optional = true), Need("kind", "which calls", listOf("all", "missed", "received", "made"), optional = true), SINCE, UNTIL), Ability.HISTORY, looks = true),
             Tool("list_sims", "See SIM cards", "List the SIM cards for calls.", emptyList(), Ability.SIMS, looks = true),
             Tool("call", "Make a call", "Call or ring someone.", listOf(Need("person", "name, relation or number")) + sim + SPEAKER, Ability.CALL),
             Tool("call_voicemail", "Call your voicemail", "Call the voicemail.", sim, Ability.CALL),
+            Tool("pause_ringing", "Pause the ringing", "Pause the ringing for some seconds.", emptyList(), News.RINGING, launcherOnly = true),
             Tool("answer_call", "Answer the call", "Pick up the ringing call.", listOf(SPEAKER), Ability.ANSWER),
             Tool("end_call", "Hang up", "Hang up the call that goes on.", emptyList(), Ability.HANG_UP),
             Tool("decline_call", "Decline the call", "Decline the ringing call, with a text if wanted.", listOf(Need("message", "exact words to text the caller; leave out for none", optional = true)), Ability.HANG_UP),
@@ -43,7 +46,7 @@ class Toolbox {
     }
 
     /** What can be changed: nothing that the launcher may not see. */
-    private fun fields(abilities: Set<Ability>) = FIELDS.filterValues { kind -> SEEN_WITH[kind].let { it == null || it in abilities } }.keys.toList()
+    private fun fields(abilities: Set<Switch>) = FIELDS.filterValues { kind -> SEEN_WITH[kind].let { it == null || it in abilities } }.keys.toList()
 
     companion object {
         private val SIM = Need("sim", "name of the SIM; only if named", optional = true)

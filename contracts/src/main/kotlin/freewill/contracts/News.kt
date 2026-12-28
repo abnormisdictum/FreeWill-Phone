@@ -1,9 +1,11 @@
 package freewill.contracts
 
 /** What the launcher can be told as soon as it happens, each with a switch of its own. [uri] is its name in the messages. */
-enum class News(val uri: String, val title: String) {
+enum class News(val uri: String, val title: String) : Switch {
     RINGING("freewill://phone/ringing", "Someone calls"),
-    MISSED("freewill://phone/missed", "A missed call"),
+    MISSED("freewill://phone/missed", "A missed call");
+
+    override val ofCalls get() = true
 }
 
 /** That the launcher wants to hear [of] some news, and whether it wants to hear when others can be had. [id] is the mark it gave this, as JSON. */

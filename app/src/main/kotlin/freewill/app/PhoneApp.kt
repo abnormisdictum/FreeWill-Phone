@@ -30,6 +30,7 @@ class PhoneApp : Application(), Answerer, CallListener {
 
     private val calls by lazy { CallDesk(this, modules, view).also { orchestrator } }
     override fun onCalls(calls: Calls) = this.calls.show(calls)
+    override fun onSilenced() = this.calls.silenced()
     override fun act(act: Act) = calls.act(act)
 
     private fun keep(choices: Choices) {

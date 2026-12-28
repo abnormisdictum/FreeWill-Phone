@@ -31,6 +31,8 @@ class CallService : InCallService() {
 
     override fun onCallAudioStateChanged(state: CallAudioState?) = tell()
 
+    override fun onSilenceRinger() = (application as CallListener).onSilenced()
+
     private fun tell() {
         Line.service = this
         val now = snapshot(this, calls, callAudioState)

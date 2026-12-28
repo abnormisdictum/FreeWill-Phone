@@ -21,7 +21,7 @@ class PromisesTest {
     @Test fun `it can only reach contacts and calls, and GitHub for its own updates`() =
         assertEquals(setOf(
             "READ_CONTACTS", "WRITE_CONTACTS", "CALL_PHONE", "READ_PHONE_STATE", "READ_CALL_LOG", "WRITE_CALL_LOG",
-            "POST_NOTIFICATIONS", "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "INTERNET", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION",
+            "POST_NOTIFICATIONS", "USE_FULL_SCREEN_INTENT", "WAKE_LOCK", "VIBRATE", "INTERNET", "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION",
         ).map { "android.permission.$it" }.toSet(), all.requestedPermissions.orEmpty().filter { it.startsWith("android.permission.") }.toSet())
 
     @Test fun `it never looks for updates unasked`() = assertEquals(0, Choices().lookEvery)

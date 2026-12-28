@@ -7,6 +7,7 @@ import freewill.contracts.Contacts
 import freewill.contracts.Detail
 import freewill.contracts.Form
 import freewill.contracts.Kind
+import freewill.contracts.News
 import freewill.contracts.Outcome
 import freewill.contracts.Problem
 import freewill.contracts.Theme
@@ -32,7 +33,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
 
     private fun allowed(tool: Tool, values: Map<String, String>) {
         if (modules().security.use { it.isLocked } && !calls.worksLocked(tool, values)) throw Problem("Unlock your phone first.", Code.LOCKED)
-        if (tool.ability !in modules().choices().abilities) throw Problem("“${tool.title}” is switched off in FreeWill Phone.", Code.OFF)
+        if (tool.ability !in modules().choices().switches) throw Problem("“${tool.title}” is switched off in FreeWill Phone.", Code.OFF)
         if (tool.ability.ofCalls && !modules().telephone.use { it.isPhoneApp }) throw Problem("Make FreeWill Phone your phone app first.", Code.NO_ACCESS)
     }
 
@@ -115,6 +116,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         "call" -> "Call ${values["person"]}"
         "call_voicemail" -> "Call your voicemail"
         "answer_call" -> "Answer a call"
+        "pause_ringing" -> "Paused the ringing"
         "end_call" -> "Hang up"
         "decline_call" -> "Decline a call" + values["message"].orEmpty().let { if (it.isEmpty()) "" else ", with “$it”" }
         "block_number" -> "${if (values["what"] == "block") "Block" else "Unblock"} ${values["number"]}"
@@ -133,6 +135,6 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         const val MOST_LETTERS = 300
 
         /** What the person says while a call waits is the yes itself. */
-        val WHEN_SAID = setOf(Ability.ANSWER, Ability.HANG_UP)
+        val WHEN_SAID = setOf(Ability.ANSWER, Ability.HANG_UP, News.RINGING)
     }
 }
