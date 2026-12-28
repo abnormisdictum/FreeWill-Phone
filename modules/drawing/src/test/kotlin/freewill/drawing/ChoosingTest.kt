@@ -53,6 +53,8 @@ class ChoosingTest {
         assertTrue(view.choices.verbose)
         rule.onNodeWithText("Share the log").performScrollTo().performClick()
         assertEquals(Event.ShareLog, done.last())
+        rule.onNodeWithText("Clear it").performScrollTo().performClick()
+        assertEquals(Event.ClearLog, done.last())
     }
 
     @Test fun `the people found are shown without letters, in the order given`() {

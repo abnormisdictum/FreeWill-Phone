@@ -30,9 +30,18 @@ class PhoneBell(private val context: Context) : Bell {
     /** The ringtone is made ready first: if that fails, Android just rings on. */
     @SuppressLint("MissingPermission") // The phone app may do this without one.
     override fun hush(number: String) {
-        tone = checkNotNull(toneFor(number)) { "There is no ringtone." }.apply { audioAttributes = asRingtone; isLooping = true }
+        tone = readyTone(number)
         telecom.silenceRinger()
     }
+
+    /** A ringtone that was stopped can't be counted on to play again, so a new one is made ready, before the old one stops. */
+    override fun rest(number: String) {
+        val next = readyTone(number)
+        stop()
+        tone = next
+    }
+
+    private fun readyTone(number: String) = checkNotNull(toneFor(number)) { "There is no ringtone." }.apply { audioAttributes = asRingtone; isLooping = true }
 
     override fun ringOn() {
         tone?.play()

@@ -43,7 +43,7 @@ Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android 
 | `photos` | Loads pictures and cuts photos out of them |
 | `drawing` | Draws every page |
 | `calls` | Makes calls, and passes on what is done in them |
-| `ringing` | Pauses the ringing while the launcher asks, and rings on |
+| `ringing` | Pauses the ringing while the launcher asks, for 45 seconds at most, and rings on |
 | `log` | Reads the list of calls and takes lines out |
 | `blocking` | Blocks numbers in Android's own list, and unblocks them |
 | `alerts` | Shows Android's notification of a call |

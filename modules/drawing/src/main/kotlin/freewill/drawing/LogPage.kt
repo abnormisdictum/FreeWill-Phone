@@ -17,7 +17,5 @@ internal fun LogPage(view: View, on: (Event) -> Unit) = SubPage("Debug log", "Se
     WordButton("Clear it", Modifier.fillMaxWidth(), Weight.LINE) { on(Event.ClearLog) }
 }, {
     Small("Phone numbers are left out, and so are names, notes and texts, but an error from Android can hold a name. The newest lines are here to check:")
-    Text(view.log.takeLast(MOST_LETTERS), style = Type.small.copy(fontFamily = FontFamily.Monospace), color = LocalPalette.current.ink)
+    Text(view.log.ifEmpty { "Nothing yet." }, style = Type.small.copy(fontFamily = FontFamily.Monospace), color = LocalPalette.current.ink)
 })
-
-private const val MOST_LETTERS = 6_000

@@ -161,7 +161,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
             Event.TakeUpdate -> updating = run { updates.install() }
             Event.LeaveUpdate -> { updating?.cancelAndJoin(); updates.later() }
             Event.ShareLog -> modules.logbook.use { it.share() }
-            Event.ClearLog -> { modules.logbook.use { it.clear() }; look() }
+            Event.ClearLog -> { modules.logbook.use { it.clear() }; look(); say("The log is cleared.") }
             is Event.TryAgain -> { modules.tryAgain(event.module); read() }
         }
     }
@@ -188,7 +188,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
         Page.DEEDS -> modules.diary.use { diary -> view.update { it.copy(deeds = diary.read()) } }
         Page.RECENT -> phone.read()
         Page.KEYPAD -> { phone.look(); phone.read() }
-        Page.LOG -> modules.logbook.use { log -> view.update { it.copy(log = log.read()) } }
+        Page.LOG -> modules.logbook.use { log -> view.update { it.copy(log = log.latest(MOST_LETTERS)) } }
         Page.UNDO -> modules.undo.use { undo -> view.update { it.copy(undos = undo.all()) } }
         Page.DOUBLES -> modules.finding.use { finding -> view.update { it.copy(doubles = finding.doubles(contacts(), it.contacts!!.people.filterNot(it.contacts!!::onlyInApps))) } }
         else -> Unit
@@ -346,5 +346,8 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private companion object {
         val TOP = setOf(Page.FAVOURITES, Page.RECENT, Page.PEOPLE, Page.KEYPAD)
         const val CALM_MS = 400L
+
+        /** As much of the debug log as its page shows. */
+        const val MOST_LETTERS = 6_000
     }
 }
