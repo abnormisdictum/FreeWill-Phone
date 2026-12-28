@@ -100,12 +100,15 @@ class Finding {
         return when {
             name == wanted || simple(person.relation) == wanted -> 0
             " $wanted " in " $name " -> 1
-            wanted.length >= 3 && parts.any { it.startsWith(wanted) } -> 2
-            person.all(Kind.COMPANY).any { wanted in simple(it.value) } -> 3
+            begun(wanted, parts) -> 2
+            person.all(Kind.COMPANY).map { simple(it.value) }.any { wanted in it || begun(wanted, parts + it.split(' ')) } -> 3
             sound(wanted) == sound(name) || parts.any { sound(it) == sound(wanted) } -> 4
             else -> null
         }
     }
+
+    /** Whether each word of [wanted] begins one of [words], in any order: "Sam ABB" fits "Sam Smith, ABB automation". */
+    private fun begun(wanted: String, words: List<String>) = wanted.length >= 3 && wanted.split(' ').all { word -> words.any { it.startsWith(word) } }
 
     companion object {
         const val NO_LETTER = "#"
