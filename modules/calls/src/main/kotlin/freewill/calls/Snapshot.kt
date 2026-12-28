@@ -42,6 +42,7 @@ private fun told(call: Known, telecom: TelecomManager): Call = call.details.let 
         canText = about.can(Details.CAPABILITY_RESPOND_VIA_TEXT),
         canJoin = call.conferenceableCalls.isNotEmpty() || about.can(Details.CAPABILITY_MERGE_CONFERENCE),
         trouble = about.disconnectCause?.takeIf { it.code == DisconnectCause.ERROR || it.code == DisconnectCause.RESTRICTED }?.description?.toString().orEmpty(),
+        missed = about.disconnectCause?.code == DisconnectCause.MISSED,
         together = about.hasProperty(Details.PROPERTY_CONFERENCE),
     )
 }

@@ -25,6 +25,8 @@ Nothing, until you switch it on under the orange ring. Each ability has a switch
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
+With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and answer or decline that call, and nothing else.
+
 ## Making it your phone app
 
 Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android first says that this is restricted, as it does for every app that didn't come from a store. Then open Android's app info for FreeWill Phone, tap the three dots at the top, choose *Allow restricted settings*, and try again. Android itself keeps handling emergency calls.
@@ -51,6 +53,7 @@ Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android 
 | `security` | Checks who asks, and what they may see |
 | `mcp` | Reads and writes the messages |
 | `tools` | Says what the launcher can ask for, and words the answers |
+| `announcing` | Remembers that the launcher listens, and hands it the news |
 | `diary` | Lists what the launcher did |
 | `logbook` | Notes what the app does and what goes wrong, for you to share |
 | `github` | The only way to the internet, and only to GitHub |

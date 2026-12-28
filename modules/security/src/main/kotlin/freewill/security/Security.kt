@@ -13,6 +13,9 @@ class Security(private val context: Context) {
     /** Whether the app that calls itself [caller] and runs as [uid] is LocalAI Launcher, signed with its one key. */
     fun isLauncher(caller: String?, uid: Int): Boolean = caller == LAUNCHER && context.packageManager.getPackagesForUid(uid)?.contains(LAUNCHER) == true && context.packageManager.hasSigningCertificate(uid, KEY, PackageManager.CERT_INPUT_SHA256)
 
+    /** Whether the [door] of another app, by its authority, belongs to LocalAI Launcher, signed with its one key. */
+    fun isLaunchers(door: String): Boolean = context.packageManager.resolveContentProvider(door, 0)?.packageName == LAUNCHER && context.packageManager.hasSigningCertificate(LAUNCHER, KEY, PackageManager.CERT_INPUT_SHA256)
+
     val isLocked: Boolean get() = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 
     companion object {

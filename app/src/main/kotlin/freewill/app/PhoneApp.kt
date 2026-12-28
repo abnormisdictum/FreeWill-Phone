@@ -16,10 +16,11 @@ import kotlinx.coroutines.flow.update
 class PhoneApp : Application(), Answerer, CallListener {
     val view = MutableStateFlow(View())
     val screens by lazy { Screens(this) }
-    val modules: Modules by lazy { Modules(this, view) { tool, values -> desk.run(tool, values) } }
+    val news = NewsDesk({ modules }) { view.value.calls }
+    val modules: Modules by lazy { Modules(this, view, news) { tool, values -> desk.run(tool, values) } }
     private val changer by lazy { Changer(modules) { numbers -> keep(modules.choices().followed(numbers)) } }
     private val desk = LauncherDesk({ modules }, { changer }, LauncherCalls({ modules }) { view.value.calls }) { choices -> view.update { it.copy(choices = choices) } }
-    val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens).also(Orchestrator::start) }
+    val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens, news).also(Orchestrator::start) }
 
     override fun onCreate() {
         super.onCreate()
@@ -43,7 +44,7 @@ class PhoneApp : Application(), Answerer, CallListener {
         null
     }
 
-    override fun answer(caller: String?, uid: Int, message: String): String {
+    override fun answer(caller: String?, uid: Int, message: String): String? {
         if (!modules.security.use { it.isLauncher(caller, uid) }) { modules.note("Refused $caller, which isn't the launcher"); throw SecurityException("Only LocalAI Launcher may ask this.") }
         return modules.mcp.use { it.answer(message) }
     }

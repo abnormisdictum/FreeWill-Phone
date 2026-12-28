@@ -32,7 +32,7 @@ import kotlinx.coroutines.launch
  * The main app: it starts the modules, passes what the person does to the one that handles it, and shows
  * what goes wrong. It does nothing itself. Everything here runs one after the other, off the screen's thread.
  */
-class Orchestrator(private val context: Context, private val modules: Modules, private val changer: Changer, private val view: MutableStateFlow<View>, private val screens: Screens) {
+class Orchestrator(private val context: Context, private val modules: Modules, private val changer: Changer, private val view: MutableStateFlow<View>, private val screens: Screens, private val news: NewsDesk) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val pictures = PictureKeeper(modules, view, screens)
     private val phone = PhoneDesk(modules, view, screens, ::callsChanged)
@@ -241,13 +241,15 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     private fun choose(choices: Choices) {
+        val before = modules.choices()
         modules.settings.use { it.write(choices) }
         view.update { it.copy(choices = choices) }
         openDoor(choices)
+        news.chosen(before, choices)
     }
 
-    /** The door for the launcher is open while it may do anything at all. */
-    private fun openDoor(choices: Choices) = LauncherDoor.open(context, choices.abilities.isNotEmpty())
+    /** The door for the launcher is open while it may do or hear anything at all. */
+    private fun openDoor(choices: Choices) = LauncherDoor.open(context, choices.abilities.isNotEmpty() || choices.news.isNotEmpty())
 
     // Calling and texting.
 

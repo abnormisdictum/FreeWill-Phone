@@ -2,6 +2,7 @@ package freewill.app
 
 import freewill.contracts.Ability
 import freewill.contracts.Act
+import freewill.contracts.CALL_ID
 import freewill.contracts.Call
 import freewill.contracts.Calls
 import freewill.contracts.Code
@@ -25,9 +26,9 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         "list_sims" -> modules().telephone.use { it.sims() to it.usualSim() }.let { (sims, usual) -> modules().callTelling.use { it.sims(sims, usual) } }
         "call" -> call(values.getValue("person"), simCalled(values["sim"].orEmpty()), values["speaker"] == "yes")
         "call_voicemail" -> voicemail(simCalled(values["sim"].orEmpty()))
-        "answer_call" -> ringing().let { act(Act.Answer(it.id)); Outcome("You are talking to ${nameOf(it)}.") }
+        "answer_call" -> ringing(values[CALL_ID]).let { act(Act.Answer(it.id, values["speaker"] == "yes")); Outcome("You are talking to ${nameOf(it)}.") }
         "end_call" -> hangUp()
-        "decline_call" -> decline(values.getValue("message"))
+        "decline_call" -> decline(ringing(values[CALL_ID]), values.getValue("message"))
         "block_number" -> block(values.getValue("number"), values.getValue("what") == "block")
         else -> throw Problem("FreeWill Phone can't do that.")
     }
@@ -95,7 +96,19 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
 
     // In a call.
 
-    private fun ringing(): Call = now().all.find { it.stage == Stage.RINGING } ?: throw Problem("Nobody is calling now.", Code.NOT_FOUND)
+    /**
+     * Whether [tool] may be used while the phone is locked: only to answer or decline a call that the launcher names
+     * by its mark. If that one doesn't ring any more, [ringing] refuses. Words to be sent need the phone unlocked.
+     */
+    fun worksLocked(tool: Tool, values: Map<String, String>): Boolean =
+        !values[CALL_ID].isNullOrEmpty() && (tool.name == "answer_call" || tool.name == "decline_call" && values["message"].isNullOrBlank())
+
+    /** The call that rings now. It must be the one with this [mark], if there is one. */
+    private fun ringing(mark: String?): Call {
+        val rings = now().all.filter { it.stage == Stage.RINGING }
+        return if (mark == null) rings.firstOrNull() ?: throw Problem("Nobody is calling now.", Code.NOT_FOUND)
+        else rings.find { it.id == mark } ?: throw Problem("That call no longer rings.", Code.CHANGED)
+    }
 
     /** Hangs up on whoever can be heard, or else on whoever is on hold. */
     private fun hangUp(): Outcome {
@@ -105,8 +118,7 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         return Outcome("The call with ${nameOf(call)} is over.")
     }
 
-    private fun decline(words: String): Outcome {
-        val call = ringing()
+    private fun decline(call: Call, words: String): Outcome {
         if (words.isBlank()) { act(Act.Decline(call.id)); return Outcome("The call from ${nameOf(call)} is declined.") }
         if (!call.canText) throw Problem("${nameOf(call)} can't be sent a text.")
         act(Act.Decline(call.id, words))

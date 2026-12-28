@@ -1,26 +1,37 @@
 package freewill.mcp
 
+import freewill.contracts.CALL_ID
 import freewill.contracts.Code
+import freewill.contracts.Listening
 import freewill.contracts.Need
+import freewill.contracts.News
+import freewill.contracts.Newsroom
 import freewill.contracts.Outcome
 import freewill.contracts.Tool
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
 
 /**
  * Reads and writes messages in the format of MCP, version 2026-07-28. It does nothing but that: [tools] says
- * what this app can do now, and [run] does it. [note] is told why something was refused. The messages go from app to app on this phone, and no other way.
+ * what this app can do now, [run] does it, and [news] knows what the launcher can be told. [note] is told why something was refused. The messages go from app to app on this phone, and no other way.
  */
-class Mcp(private val version: String, private val known: (String) -> Tool?, private val tools: () -> List<Tool>, private val note: (String, Throwable?) -> Unit = { _, _ -> }, private val run: (Tool, Map<String, String>) -> Outcome) {
+class Mcp(private val version: String, private val known: (String) -> Tool?, private val tools: () -> List<Tool>, private val news: Newsroom, private val note: (String, Throwable?) -> Unit = { _, _ -> }, private val run: (Tool, Map<String, String>) -> Outcome) {
     /** What came of the latest changes, by the mark of each. */
     private val done = LinkedHashMap<String, Outcome>()
 
-    fun answer(message: String): String {
+    /** The answer to [message], or null when it needs none. */
+    fun answer(message: String): String? {
         var whole: JSONObject? = null
         return try {
             if (message.length > MOST_LETTERS) throw Broken(Broken.NOT_A_REQUEST, "The message is too long.")
             whole = Message.json(message)
-            short(whole, Message(whole))
+            val asked = Message(whole)
+            when {
+                asked.isNote -> { heed(asked); null }
+                asked.method == "subscriptions/listen" -> listen(whole, asked)
+                else -> short(whole, asked)
+            }
         } catch (broken: Broken) {
             note("Refused a message: ${broken.message}", null)
             failure(whole, broken)
@@ -33,11 +44,41 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
     private fun short(whole: JSONObject, asked: Message): String = reply(whole, result(asked)).takeIf { it.length <= MOST_LETTERS } ?: throw Broken(Broken.FAULT, "The answer is too long.")
 
     private fun result(asked: Message): JSONObject = when (asked.method) {
-        "server/discover" -> fresh().put("supportedVersions", JSONArray(listOf(Message.VERSION))).put("capabilities", JSONObject().put("tools", JSONObject()))
+        "server/discover" -> fresh().put("supportedVersions", JSONArray(listOf(Message.VERSION))).put("capabilities", JSONObject().put("tools", JSONObject()).put("resources", JSONObject().put("subscribe", true).put("listChanged", true)))
         "tools/list" -> fresh().put("tools", JSONArray(tools().map(::described)))
         "tools/call" -> outcome(call(asked))
+        "resources/list" -> fresh().put("resources", JSONArray(news.open().map { JSONObject().put("uri", it.uri).put("name", it.title).put("mimeType", JSON) }))
+        "resources/read" -> read(asked.uri)
         else -> throw Broken(Broken.UNKNOWN_REQUEST, "FreeWill Phone doesn't know the request ${asked.method}.")
     }
+
+    private fun read(uri: String): JSONObject {
+        val wanted = news.open().find { it.uri == uri } ?: throw Broken(Broken.BAD_PARAMS, "FreeWill Phone tells nothing called $uri now.")
+        return fresh().put("contents", JSONArray().put(JSONObject().put("uri", uri).put("mimeType", JSON).put("text", JSONObject(news.read(wanted)).toString())))
+    }
+
+    /** Remembers what the launcher wants to hear of, as far as it may, and says so. This takes the place of what it wanted before. */
+    private fun listen(whole: JSONObject, asked: Message): String {
+        val wanted = asked.wanted ?: throw Broken(Broken.BAD_PARAMS, "The notifications are missing.")
+        val uris = wanted.optJSONArray("resourceSubscriptions").let { all -> (0 until (all?.length() ?: 0)).map { all!!.optString(it) } }
+        val now = Listening(JSONObject.valueToString(Message.idOf(whole)), news.open().filter { it.uri in uris }.toSet(), wanted.optBoolean("resourcesListChanged"))
+        news.listening = now
+        return told(now, "subscriptions/acknowledged", JSONObject().put("notifications", JSONObject().put("resourcesListChanged", now.ofChoice).put("resourceSubscriptions", JSONArray(now.of.map { it.uri }))))
+    }
+
+    /** The launcher takes back that it listens. Nothing else that it lets this app know matters here. */
+    private fun heed(asked: Message) {
+        if (asked.method == "notifications/cancelled" && asked.takenBack?.let(JSONObject::valueToString) == news.listening?.id) news.listening = null
+    }
+
+    /** The message that there is something new about [what]. */
+    fun changed(to: Listening, what: News): String = told(to, "resources/updated", JSONObject().put("uri", what.uri))
+
+    /** The message that other news can be had than before. */
+    fun choiceChanged(to: Listening): String = told(to, "resources/list_changed", JSONObject())
+
+    private fun told(to: Listening, what: String, params: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("method", "notifications/$what")
+        .put("params", params.put("_meta", JSONObject().put("io.modelcontextprotocol/subscriptionId", JSONTokener(to.id).nextValue()))).toString()
 
     /** An answer that the launcher mustn't keep, as a switch can change at any time. */
     private fun fresh() = JSONObject().put("ttlMs", 0).put("cacheScope", "private")
@@ -49,7 +90,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         return synchronized(done) { done.getOrPut(asked.once) { checked(tool, asked) }.also { if (done.size > MOST_DONE) done.remove(done.keys.first()) } }
     }
 
-    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { why -> note("Refused ${tool.name}: $why", null); Outcome(why, code = Code.BAD_REQUEST) } ?: run(tool, tool.needs.associate { it.name to given(asked.values[it.name])?.toString().orEmpty() })
+    private fun checked(tool: Tool, asked: Message): Outcome = wrong(tool, asked.values)?.let { why -> note("Refused ${tool.name}: $why", null); Outcome(why, code = Code.BAD_REQUEST) } ?: run(tool, tool.needs.associate { it.name to given(asked.values[it.name])?.toString().orEmpty() } + if (asked.callId.isEmpty()) emptyMap() else mapOf(CALL_ID to asked.callId))
 
     /** [value], unless it is only written as nothing. */
     private fun given(value: Any?): Any? = value.takeIf { it != JSONObject.NULL }
@@ -92,6 +133,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
 
     private companion object {
         const val MOST_LETTERS = 100_000
+        const val JSON = "application/json"
         const val MOST_DONE = 200
         const val OURS = "io.github.abnormisdictum"
     }

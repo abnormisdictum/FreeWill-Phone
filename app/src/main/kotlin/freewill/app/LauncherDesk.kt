@@ -20,7 +20,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
     /** Does what [tool] is for. What the launcher asked is noted either way. */
     fun run(tool: Tool, values: Map<String, String>): Outcome {
         val outcome = try {
-            allowed(tool)
+            allowed(tool, values)
             work(tool, values)
         } catch (problem: Problem) {
             Outcome(problem.message, code = problem.code)
@@ -30,8 +30,8 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         return outcome
     }
 
-    private fun allowed(tool: Tool) {
-        if (modules().security.use { it.isLocked }) throw Problem("Unlock your phone first.", Code.LOCKED)
+    private fun allowed(tool: Tool, values: Map<String, String>) {
+        if (modules().security.use { it.isLocked } && !calls.worksLocked(tool, values)) throw Problem("Unlock your phone first.", Code.LOCKED)
         if (tool.ability !in modules().choices().abilities) throw Problem("“${tool.title}” is switched off in FreeWill Phone.", Code.OFF)
         if (tool.ability.ofCalls && !modules().telephone.use { it.isPhoneApp }) throw Problem("Make FreeWill Phone your phone app first.", Code.NO_ACCESS)
     }

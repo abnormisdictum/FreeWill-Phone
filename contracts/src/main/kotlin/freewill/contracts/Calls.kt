@@ -31,6 +31,8 @@ data class Call(
     val together: Boolean = false,
     /** Why there was no call, in Android's words, such as that the phone is in flight mode. */
     val trouble: String = "",
+    /** Whether it rang until the caller gave up. */
+    val missed: Boolean = false,
 )
 
 /** All calls that there are now, and how the phone sounds. */
@@ -44,7 +46,8 @@ data class Calls(val all: List<Call> = emptyList(), val muted: Boolean = false, 
 
 /** What the person does in a call. It takes effect at once, whatever else the app is doing. */
 sealed interface Act {
-    data class Answer(val call: String) : Act
+    /** [loud] puts it on the speaker. */
+    data class Answer(val call: String, val loud: Boolean = false) : Act
 
     /** Doesn't answer, and has the phone text [words], if any. */
     data class Decline(val call: String, val words: String? = null) : Act

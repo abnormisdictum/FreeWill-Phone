@@ -19,11 +19,17 @@ internal class Broken(val code: Int, message: String, val data: JSONObject? = nu
 /** One request in the format of MCP. */
 internal class Message(whole: JSONObject) {
     val method: String = whole.optString("method")
+    /** Whether it only lets this app know something, and gets no answer. */
+    val isNote: Boolean = method.startsWith("notifications/")
     private val params = whole.optJSONObject("params") ?: JSONObject()
     private val about = params.optJSONObject("_meta") ?: JSONObject()
 
     init {
-        if (whole.opt("jsonrpc") != "2.0" || method.isEmpty() || idOf(whole) == null) throw Broken(Broken.NOT_A_REQUEST, "The message is not a request.")
+        if (whole.opt("jsonrpc") != "2.0" || method.isEmpty() || idOf(whole) == null && !isNote) throw Broken(Broken.NOT_A_REQUEST, "The message is not a request.")
+        if (!isNote) checkVersion()
+    }
+
+    private fun checkVersion() {
         val version = about.optString("io.modelcontextprotocol/protocolVersion")
         if (version.isEmpty() || about.optJSONObject("io.modelcontextprotocol/clientCapabilities") == null) throw Broken(Broken.BAD_PARAMS, "The version or the client's capabilities are missing in _meta.")
         if (version != VERSION) throw Broken(Broken.OTHER_VERSION, "Unsupported protocol version", JSONObject().put("supported", listOf(VERSION)).put("requested", version))
@@ -37,6 +43,18 @@ internal class Message(whole: JSONObject) {
 
     /** The values for the tool. */
     val values: Map<String, Any> get() = params.optJSONObject("arguments")?.let { given -> given.keys().asSequence().associateWith(given::get) }.orEmpty()
+
+    /** The mark of the ringing call that the launcher itself asked about. */
+    val callId: String get() = about.optString("io.github.abnormisdictum/callId")
+
+    /** Which news is asked for. */
+    val uri: String get() = params.optString("uri")
+
+    /** Which news the launcher wants to hear of, or null if it doesn't say. */
+    val wanted: JSONObject? get() = params.optJSONObject("notifications")
+
+    /** Which earlier request is taken back. */
+    val takenBack: Any? get() = params.opt("requestId")
 
     companion object {
         const val VERSION = "2026-07-28"
