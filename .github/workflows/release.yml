@@ -5,7 +5,7 @@
 #
 # A merge publishes a GitHub Release when versionName in gradle.properties is new.
 # A merge only builds when no APK exists for exactly this code, for example because main changed in the meantime.
-# This file and .github/scripts are the same in Gjallarhorn-Phone, Hermoder-Messenger and FreeWill-Calendar.
+# This file and .github/scripts are the same in Gjallarhorn-Phone and Hermoder-Messenger.
 name: Release
 
 on:
