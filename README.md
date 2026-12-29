@@ -1,6 +1,6 @@
-# FreeWill Phone
+# Gjallarhorn Phone
 
-Your phone and contacts app, made to work with [LocalAI Launcher](https://github.com/abnormisdictum/LocalAI-Android-Launcher) and just as well without it. Messages open in your messages app.
+Your phone and contacts app, made to work with [Alfodr Launcher](https://github.com/abnormisdictum/Alfodr-Launcher) and just as well without it. Messages open in your messages app.
 
 Nothing leaves your phone through it. It uses the internet for one thing only, and only if you turn that on: to look on GitHub for a new version of itself. It shows and changes the contacts that Android keeps, so whatever syncs them, such as DAVx5, goes on as before.
 
@@ -23,13 +23,13 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 
 Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. With the calls switches it can see missed calls, your call history as far back as you choose, and your SIM cards, and it can call, answer, hang up, decline with a text and block a number; these work once this is your phone app. It never dials codes with \* or #. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
 
-The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only LocalAI Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
+The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only Alfodr Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
 With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and pause the ringing, answer or decline that call, and nothing else. A paused phone rings on by itself after 12 seconds.
 
 ## Making it your phone app
 
-Tap *Choose FreeWill Phone* under Recent or Keypad. From Android 15 on, Android first says that this is restricted, as it does for every app that didn't come from a store. Then open Android's app info for FreeWill Phone, tap the three dots at the top, choose *Allow restricted settings*, and try again. Android itself keeps handling emergency calls.
+Tap *Choose Gjallarhorn Phone* under Recent or Keypad. From Android 15 on, Android first says that this is restricted, as it does for every app that didn't come from a store. Then open Android's app info for Gjallarhorn Phone, tap the three dots at the top, choose *Allow restricted settings*, and try again. Android itself keeps handling emergency calls.
 
 ## The code
 

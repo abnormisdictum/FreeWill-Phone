@@ -5,7 +5,7 @@
 #
 # A merge publishes a GitHub Release when versionName in gradle.properties is new.
 # A merge only builds when no APK exists for exactly this code, for example because main changed in the meantime.
-# This file and .github/scripts are the same in FreeWill-Phone, FreeWill-Messenger and FreeWill-Calendar.
+# This file and .github/scripts are the same in Gjallarhorn-Phone, Hermoder-Messenger and FreeWill-Calendar.
 name: Release
 
 on:
@@ -151,7 +151,7 @@ jobs:
       - name: Publish, if this version is new
         run: |
           name=$(gh api "repos/$GH_REPO/actions/artifacts/$ARTIFACT" --jq .name)
-          apk="${name%-*}.apk" # without the fingerprint: FreeWill-Phone-0.1.0.apk
+          apk="${name%-*}.apk" # without the fingerprint: Gjallarhorn-Phone-0.1.0.apk
           version=${name%-*}
           version=${version#"${GH_REPO#*/}-"}
           if gh release view "v$version" > /dev/null 2>&1; then

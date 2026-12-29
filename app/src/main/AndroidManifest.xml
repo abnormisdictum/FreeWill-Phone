@@ -55,7 +55,7 @@
                 <data android:mimeType="vnd.android.cursor.item/contact" />
                 <data android:mimeType="vnd.android.cursor.item/raw_contact" />
             </intent-filter>
-            <!-- With these, and the service in the calls module, Android offers FreeWill Phone as the phone app. -->
+            <!-- With these, and the service in the calls module, Android offers Gjallarhorn Phone as the phone app. -->
             <intent-filter>
                 <action android:name="android.intent.action.DIAL" />
                 <action android:name="android.intent.action.CALL_BUTTON" />

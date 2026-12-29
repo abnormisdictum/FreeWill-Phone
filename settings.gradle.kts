@@ -12,7 +12,7 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "FreeWillPhone"
+rootProject.name = "GjallarhornPhone"
 
 include(":contracts", ":app")
 // Every folder in modules/ is one feature. A module may use :contracts and nothing else of ours.

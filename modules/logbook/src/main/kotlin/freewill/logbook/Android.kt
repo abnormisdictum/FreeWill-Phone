@@ -16,7 +16,7 @@ internal fun aboutPhone(context: Context): String {
     val memory = ActivityManager.MemoryInfo().also(context.getSystemService(ActivityManager::class.java)::getMemoryInfo)
     return """
         ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (${Build.VERSION.SDK_INT}), ${Build.DISPLAY}
-        FreeWill Phone ${app.versionName} (${app.longVersionCode})
+        Gjallarhorn Phone ${app.versionName} (${app.longVersionCode})
         Memory: ${Formatter.formatShortFileSize(context, memory.availMem)} free of ${Formatter.formatShortFileSize(context, memory.totalMem)}
     """.trimIndent()
 }

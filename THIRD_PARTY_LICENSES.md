@@ -1,6 +1,6 @@
 # Third-party licenses
 
-What FreeWill Phone is built from, and which of its code uses it. The app itself is under the [GPL-3.0](LICENSE). These texts are also inside the APK, under `assets/licenses`.
+What Gjallarhorn Phone is built from, and which of its code uses it. The app itself is under the [GPL-3.0](LICENSE). These texts are also inside the APK, under `assets/licenses`.
 
 | Part | License | Used by |
 |---|---|---|

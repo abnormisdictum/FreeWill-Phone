@@ -247,7 +247,7 @@ class RealContactsTest {
         repeat(6) { part -> app.contentResolver.applyBatch(ContactsContract.AUTHORITY, ArrayList((0 until 50).flatMap { at -> someone(at * 3, part * 50 + at) })) }
         val start = System.nanoTime()
         val contacts = read()
-        android.util.Log.i("FreeWillPhone", "Read ${contacts.people.size} people in ${(System.nanoTime() - start) / 1_000_000} ms")
+        android.util.Log.i("GjallarhornPhone", "Read ${contacts.people.size} people in ${(System.nanoTime() - start) / 1_000_000} ms")
         assertEquals(300, contacts.people.size)
     }
 

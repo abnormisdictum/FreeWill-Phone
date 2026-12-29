@@ -31,7 +31,7 @@ class LauncherCalls(private val modules: () -> Modules, private val now: () -> C
         "end_call" -> hangUp()
         "decline_call" -> decline(ringing(values[CALL_ID]), values.getValue("message"))
         "block_number" -> block(values.getValue("number"), values.getValue("what") == "block")
-        else -> throw Problem("FreeWill Phone can't do that.")
+        else -> throw Problem("Gjallarhorn Phone can't do that.")
     }
 
     // The calls that were.

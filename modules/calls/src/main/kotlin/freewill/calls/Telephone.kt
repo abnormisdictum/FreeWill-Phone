@@ -54,7 +54,7 @@ class Telephone(private val context: Context) {
     private fun place(whom: Uri, sim: Sim?, speaker: Boolean = false) = try {
         telecom.placeCall(whom, Bundle().apply { sim?.let { putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handleOf(it)) }; if (speaker) putBoolean(TelecomManager.EXTRA_START_CALL_WITH_SPEAKERPHONE, true) })
     } catch (refused: SecurityException) {
-        throw Problem("FreeWill Phone may not make calls yet.", Code.NO_ACCESS, refused)
+        throw Problem("Gjallarhorn Phone may not make calls yet.", Code.NO_ACCESS, refused)
     }
 
     fun act(act: Act) = Line.act(act)
