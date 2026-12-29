@@ -69,7 +69,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
     val times = slot("Times") { Times() }
     val blocking = slot("Blocked numbers") { Blocking(context) }
     val github = slot("GitHub") { GitHub() }
-    val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "FreeWill-Phone-$version.apk" } }
+    val releases = slot("Releases") { Releases(BuildConfig.VERSION_NAME, "https://api.github.com/repos/$REPOSITORY/releases/latest", "https://github.com/$REPOSITORY/releases/download/") { version -> "Gjallarhorn-Phone-$version.apk" } }
     val installer = slot("Installer") { Installer(context) }
     val newsTelling = slot("Words for the news") { NewsTelling() }
     val line = slot("Telling the launcher") { LauncherLine(context) }
@@ -97,6 +97,6 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
 
     private companion object {
         /** Where new versions of this app come from. */
-        const val REPOSITORY = "abnormisdictum/FreeWill-Phone"
+        const val REPOSITORY = "abnormisdictum/Gjallarhorn-Phone"
     }
 }

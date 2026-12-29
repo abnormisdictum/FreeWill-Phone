@@ -31,6 +31,6 @@ class Blocking(private val context: Context) {
     private fun <T> guarded(job: () -> T): T = try {
         job()
     } catch (refused: SecurityException) {
-        throw Problem("FreeWill Phone may not block numbers yet.", Code.NO_ACCESS, refused)
+        throw Problem("Gjallarhorn Phone may not block numbers yet.", Code.NO_ACCESS, refused)
     }
 }

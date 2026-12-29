@@ -68,7 +68,7 @@ class CallLogBook(context: Context) {
     private fun <T> guarded(job: () -> T): T = try {
         job()
     } catch (refused: SecurityException) {
-        throw Problem("FreeWill Phone may not see your calls yet.", Code.NO_ACCESS, refused)
+        throw Problem("Gjallarhorn Phone may not see your calls yet.", Code.NO_ACCESS, refused)
     }
 
     private companion object {

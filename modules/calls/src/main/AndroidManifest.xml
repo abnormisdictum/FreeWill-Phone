@@ -9,7 +9,7 @@
     <!-- To know whether Android has a page for the SIM that calls are made with. -->
     <queries><intent><action android:name="android.telecom.action.CHANGE_PHONE_ACCOUNTS" /></intent></queries>
     <application>
-        <!-- Android starts this for every call while FreeWill Phone is the phone app. Nobody else can. -->
+        <!-- Android starts this for every call while Gjallarhorn Phone is the phone app. Nobody else can. -->
         <service
             android:name=".CallService"
             android:exported="true"

@@ -11,7 +11,7 @@ import android.os.Bundle
 import freewill.contracts.Answerer
 
 /**
- * The only way in for LocalAI Launcher. It hands each message to the main app, with who sent it, and gives
+ * The only way in for Alfodr Launcher. It hands each message to the main app, with who sent it, and gives
  * back the answer. It keeps nothing, and answers no other question.
  */
 class LauncherDoor : ContentProvider() {
@@ -19,7 +19,7 @@ class LauncherDoor : ContentProvider() {
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val message = extras?.getString(MESSAGE)
-        if (method != METHOD || message == null) throw SecurityException("This door is only for LocalAI Launcher.")
+        if (method != METHOD || message == null) throw SecurityException("This door is only for Alfodr Launcher.")
         val (caller, uid) = callingPackage to Binder.getCallingUid()
         // From here on it is this app that reads the contacts, with its own permission.
         val before = Binder.clearCallingIdentity()

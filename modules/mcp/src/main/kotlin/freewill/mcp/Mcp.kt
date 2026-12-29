@@ -36,7 +36,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
             failure(whole, broken)
         } catch (fault: Exception) {
             note("A message couldn't be answered", fault)
-            failure(whole, Broken(Broken.FAULT, "FreeWill Phone had a fault."))
+            failure(whole, Broken(Broken.FAULT, "Gjallarhorn Phone had a fault."))
         }
     }
 
@@ -48,11 +48,11 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
         "tools/call" -> outcome(call(asked))
         "resources/list" -> fresh().put("resources", JSONArray(news.open().map { JSONObject().put("uri", it.uri).put("name", it.title).put("mimeType", JSON) }))
         "resources/read" -> read(asked.uri)
-        else -> throw Broken(Broken.UNKNOWN_REQUEST, "FreeWill Phone doesn't know the request ${asked.method}.")
+        else -> throw Broken(Broken.UNKNOWN_REQUEST, "Gjallarhorn Phone doesn't know the request ${asked.method}.")
     }
 
     private fun read(uri: String): JSONObject {
-        val wanted = news.open().find { it.uri == uri } ?: throw Broken(Broken.BAD_PARAMS, "FreeWill Phone tells nothing called $uri now.")
+        val wanted = news.open().find { it.uri == uri } ?: throw Broken(Broken.BAD_PARAMS, "Gjallarhorn Phone tells nothing called $uri now.")
         return fresh().put("contents", JSONArray().put(JSONObject().put("uri", uri).put("mimeType", JSON).put("text", JSONObject(news.read(wanted)).toString())))
     }
 
@@ -83,7 +83,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
     private fun fresh() = JSONObject().put("ttlMs", 0).put("cacheScope", "private")
 
     private fun call(asked: Message): Outcome {
-        val tool = known(asked.tool) ?: throw Broken(Broken.BAD_PARAMS, "FreeWill Phone has no tool ${asked.tool}.")
+        val tool = known(asked.tool) ?: throw Broken(Broken.BAD_PARAMS, "Gjallarhorn Phone has no tool ${asked.tool}.")
         if (tool.looks) return checked(tool, asked)
         if (asked.once.isEmpty()) throw Broken(Broken.BAD_PARAMS, "The requestId is missing in _meta.")
         return synchronized(done) { done.getOrPut(asked.once) { checked(tool, asked) }.also { if (done.size > MOST_DONE) done.remove(done.keys.first()) } }
@@ -122,7 +122,7 @@ class Mcp(private val version: String, private val known: (String) -> Tool?, pri
 
     private fun reply(whole: JSONObject, result: JSONObject): String {
         val about = result.optJSONObject("_meta") ?: JSONObject()
-        about.put("io.modelcontextprotocol/serverInfo", JSONObject().put("name", "FreeWill Phone").put("version", version))
+        about.put("io.modelcontextprotocol/serverInfo", JSONObject().put("name", "Gjallarhorn Phone").put("version", version))
         return head(whole).put("result", result.put("resultType", "complete").put("_meta", about)).toString()
     }
 

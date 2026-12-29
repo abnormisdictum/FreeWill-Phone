@@ -103,7 +103,7 @@ internal fun PhotoPage(view: View, drafts: Drafts, on: (Event) -> Unit) {
         }
         if (view.pictured.isNotEmpty()) ChipRow { view.pictured.forEach { entry -> Chip("From ${view.contacts?.account(entry.place)?.label}", false) { on(Event.PictureOf(entry)) } } }
         val silent = person?.reaches.orEmpty().map { it.app }.distinct() - view.pictured.mapNotNull { view.contacts?.account(it.place)?.label }.toSet()
-        if (silent.isNotEmpty()) Small("${together(silent)} ${if (silent.size == 1) "doesn’t" else "don’t"} give photos to other apps. A picture that you share to FreeWill Phone from any app can be used here.")
+        if (silent.isNotEmpty()) Small("${together(silent)} ${if (silent.size == 1) "doesn’t" else "don’t"} give photos to other apps. A picture that you share to Gjallarhorn Phone from any app can be used here.")
         if (picture != null) {
             Shapes(shape) { shape = it }
             SwitchRow("Use this shape for everyone", on = everyone, line = false) { everyone = it }

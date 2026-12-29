@@ -36,7 +36,7 @@ class GitHub(private val allowed: (URL) -> Boolean = { it.protocol == "https" &&
             connectTimeout = CONNECT_MS
             readTimeout = READ_MS
             // Android's own would tell which phone this is.
-            setRequestProperty("User-Agent", "FreeWill-Phone")
+            setRequestProperty("User-Agent", "Gjallarhorn-Phone")
         }
     }
 

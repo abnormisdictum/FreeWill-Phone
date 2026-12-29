@@ -17,7 +17,7 @@ import kotlin.math.min
 
 /**
  * The colours of a theme: the ground, what lies on it, words, softer words, thin lines, the accent with the
- * words on it, a tint of it for quieter things, and [launcher], the orange that marks LocalAI Launcher alone.
+ * words on it, a tint of it for quieter things, and [launcher], the orange that marks Alfodr Launcher alone.
  */
 internal data class Palette(val ground: Color, val card: Color, val ink: Color, val soft: Color, val line: Color, val accent: Color, val onAccent: Color, val tint: Color, val launcher: Color, val dark: Boolean)
 

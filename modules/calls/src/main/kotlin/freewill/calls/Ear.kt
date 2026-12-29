@@ -9,7 +9,7 @@ import freewill.contracts.Stage
 /** Switches the screen off while the phone is at the ear, so that a cheek taps nothing. */
 internal class Ear(context: Context) {
     private val lock = context.getSystemService(PowerManager::class.java).run {
-        if (isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "FreeWillPhone:ear") else null
+        if (isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "GjallarhornPhone:ear") else null
     }
 
     fun watch(calls: Calls) {

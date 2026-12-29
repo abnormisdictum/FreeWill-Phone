@@ -143,7 +143,7 @@ internal class Writer(private val context: Context, private val groups: () -> Li
     private fun <T> guarded(change: () -> T): T = try {
         change()
     } catch (notAllowed: SecurityException) {
-        throw Problem("FreeWill Phone may not change your contacts yet.", Code.NO_ACCESS, notAllowed)
+        throw Problem("Gjallarhorn Phone may not change your contacts yet.", Code.NO_ACCESS, notAllowed)
     } catch (outdated: OperationApplicationException) {
         throw Problem("That was changed in the meantime. Please look again.", Code.CHANGED, outdated)
     } catch (notTaken: IllegalArgumentException) {

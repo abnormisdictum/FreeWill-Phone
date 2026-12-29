@@ -33,7 +33,7 @@ class ClearLogTest {
         rule.onNodeWithText("Nothing yet.").assertExists()
         rule.onNodeWithText("something old", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Share the log").performScrollTo().performClick()
-        val shared = File(app.cacheDir, "log/freewill-phone-log.txt")
+        val shared = File(app.cacheDir, "log/gjallarhorn-phone-log.txt")
         rule.waitUntil(5_000) { shared.length() > 0 }
         assertFalse("something old" in shared.readText())
     }

@@ -52,7 +52,7 @@ internal fun UpdateCard(update: Update, on: (Event) -> Unit) = Column(Modifier.c
 @Composable
 private fun Question(update: Update, on: (Event) -> Unit) {
     val size = Formatter.formatShortFileSize(LocalContext.current, update.release.bytes)
-    if (update.problem.isEmpty()) Say("The download is $size. The app closes when Android installs it; open it again afterwards. The first time, Android asks whether FreeWill Phone may install updates.") else Say(update.problem)
+    if (update.problem.isEmpty()) Say("The download is $size. The app closes when Android installs it; open it again afterwards. The first time, Android asks whether Gjallarhorn Phone may install updates.") else Say(update.problem)
     WordButton(if (update.problem.isEmpty()) "Update" else "Try again", Modifier.fillMaxWidth()) { on(Event.TakeUpdate) }
     WordButton("Not today", Modifier.fillMaxWidth(), Weight.LINE) { on(Event.LeaveUpdate) }
 }

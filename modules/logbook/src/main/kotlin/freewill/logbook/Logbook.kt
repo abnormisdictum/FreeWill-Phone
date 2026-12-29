@@ -48,7 +48,7 @@ class Logbook(private val context: Context, private val system: (Long) -> String
 
     /** Lets the person choose where the log goes. */
     fun share() {
-        val shared = File(context.cacheDir, "log/freewill-phone-log.txt").apply { parentFile?.mkdirs(); writeText(read()) }
+        val shared = File(context.cacheDir, "log/gjallarhorn-phone-log.txt").apply { parentFile?.mkdirs(); writeText(read()) }
         val link = FileProvider.getUriForFile(context, "${context.packageName}.log", shared)
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, link).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         send.clipData = ClipData.newRawUri("", link)
@@ -73,7 +73,7 @@ class Logbook(private val context: Context, private val system: (Long) -> String
             if (file.length() > MOST_BYTES) file.renameTo(older)
             file.appendText("${LocalDateTime.now().truncatedTo(ChronoUnit.MILLIS)}  ${withoutNumbers(text)}\n")
         } catch (failure: IOException) {
-            Log.w("FreeWillPhone", "No note was made", failure)
+            Log.w("GjallarhornPhone", "No note was made", failure)
         }
     }
 

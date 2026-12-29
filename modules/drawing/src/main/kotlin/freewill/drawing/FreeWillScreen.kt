@@ -223,7 +223,7 @@ private fun NoticeBar(notice: Notice, on: (Event) -> Unit) {
 private fun WelcomePage(on: (Event) -> Unit) = Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
     Column(Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(24.dp), Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
         Icon(Icons.person, null, Modifier.size(64.dp), tint = LocalPalette.current.accent)
-        Title("FreeWill Phone", huge = true)
+        Title("Gjallarhorn Phone", huge = true)
         Text("It shows and changes the contacts on this phone, also those that DAVx5 syncs. They never leave the phone through this app: it has no way to the internet, except to look for a new version of itself if you turn that on.", style = Type.body, color = LocalPalette.current.soft, textAlign = TextAlign.Center)
         WordButton("Allow contacts", Modifier.fillMaxWidth()) { on(Event.Allow) }
     }

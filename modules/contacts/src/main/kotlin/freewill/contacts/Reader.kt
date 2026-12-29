@@ -103,7 +103,7 @@ internal class Reader(private val context: Context) {
 internal fun <T : Any> ContentResolver.ask(where: Uri, columns: Array<String>, which: String? = null, read: (Cursor) -> T): List<T> = try {
     query(where, columns, which, null, null)?.use { row -> buildList { while (row.moveToNext()) add(read(row)) } }.orEmpty()
 } catch (refused: SecurityException) {
-    throw Problem("FreeWill Phone may not see your contacts yet.", Code.NO_ACCESS, refused)
+    throw Problem("Gjallarhorn Phone may not see your contacts yet.", Code.NO_ACCESS, refused)
 }
 
 /** One detail for each that is the same in several places. */

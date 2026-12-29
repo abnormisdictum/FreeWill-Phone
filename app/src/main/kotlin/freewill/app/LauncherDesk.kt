@@ -15,7 +15,7 @@ import freewill.contracts.Tool
 import freewill.security.Security
 import java.time.LocalDate
 
-/** Serves LocalAI Launcher: it checks what may be done, has the modules do it, and notes it. [changed] is told when the choices are others now. */
+/** Serves Alfodr Launcher: it checks what may be done, has the modules do it, and notes it. [changed] is told when the choices are others now. */
 class LauncherDesk(private val modules: () -> Modules, private val changer: () -> Changer, private val calls: LauncherCalls, private val changed: (Choices) -> Unit) {
 
     /** Does what [tool] is for. What the launcher asked is noted either way. */
@@ -33,8 +33,8 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
 
     private fun allowed(tool: Tool, values: Map<String, String>) {
         if (modules().security.use { it.isLocked } && !calls.worksLocked(tool, values)) throw Problem("Unlock your phone first.", Code.LOCKED)
-        if (tool.ability !in modules().choices().switches) throw Problem("“${tool.title}” is switched off in FreeWill Phone.", Code.OFF)
-        if (tool.ability.ofCalls && !modules().telephone.use { it.isPhoneApp }) throw Problem("Make FreeWill Phone your phone app first.", Code.NO_ACCESS)
+        if (tool.ability !in modules().choices().switches) throw Problem("“${tool.title}” is switched off in Gjallarhorn Phone.", Code.OFF)
+        if (tool.ability.ofCalls && !modules().telephone.use { it.isPhoneApp }) throw Problem("Make Gjallarhorn Phone your phone app first.", Code.NO_ACCESS)
     }
 
     private fun work(tool: Tool, values: Map<String, String>): Outcome = if (tool.ability.ofCalls) calls.work(tool, values) else when (tool.name) {
@@ -47,7 +47,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         "join_contacts" -> join(values)
         "delete_contact" -> delete(values)
         "set_theme" -> theme(values.getValue("theme"))
-        else -> throw Problem("FreeWill Phone can't do that.")
+        else -> throw Problem("Gjallarhorn Phone can't do that.")
     }
 
     /** The contacts as the launcher may see them, as they are at this moment. */
@@ -64,7 +64,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         val offered = open().accounts.filter { it.own && it.place in choices.launcherIn }
         val wanted = values.getValue("account")
         val account = (if (wanted.isEmpty()) offered.find { it.place == choices.newIn } ?: offered.firstOrNull() else offered.find { it.label.equals(wanted, ignoreCase = true) })
-            ?: throw Problem("The launcher may not use ${wanted.ifEmpty { "any account" }} in FreeWill Phone.", if (wanted.isEmpty()) Code.OFF else Code.BAD_REQUEST)
+            ?: throw Problem("The launcher may not use ${wanted.ifEmpty { "any account" }} in Gjallarhorn Phone.", if (wanted.isEmpty()) Code.OFF else Code.BAD_REQUEST)
         val details = listOf(Detail(Kind.NUMBER, values.getValue("number"), "Mobile"), Detail(Kind.EMAIL, values.getValue("email"), "Home")).filter { it.value.isNotBlank() }
         val added = changer().add(Form(name = values.getValue("name"), details = details), account.place)
         return Outcome("${values.getValue("name").trim()} is in ${account.label} now.", mapOf("undo_id" to added.undo, "id" to "${added.entry}"))
@@ -97,7 +97,7 @@ class LauncherDesk(private val modules: () -> Modules, private val changer: () -
         val choices = modules().choices().copy(theme = Theme.valueOf(name.uppercase()))
         modules().settings.use { it.write(choices) }
         changed(choices)
-        return Outcome("FreeWill Phone has the theme $name now.")
+        return Outcome("Gjallarhorn Phone has the theme $name now.")
     }
 
     private fun note(tool: Tool, values: Map<String, String>, outcome: Outcome) {

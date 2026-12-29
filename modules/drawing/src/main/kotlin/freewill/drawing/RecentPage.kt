@@ -90,10 +90,10 @@ internal fun RecentPage(view: View, on: (Event) -> Unit) = Column(verticalArrang
 internal fun BecomePhoneApp(view: View, on: (Event) -> Unit) = Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(LocalPalette.current.tint).padding(20.dp), Arrangement.spacedBy(12.dp)) {
     Text("Make this your phone app", style = Type.strong, color = LocalPalette.current.ink)
     Small(if (view.canBePhoneApp) "Then your calls ring, are made and are listed here. You can change it back in Android’s settings at any time." else "This device doesn’t let you choose a phone app.")
-    if (view.canBePhoneApp) WordButton("Choose FreeWill Phone", Modifier.fillMaxWidth(), icon = Icons.phone) { on(PhoneEvent.BecomePhoneApp) }
+    if (view.canBePhoneApp) WordButton("Choose Gjallarhorn Phone", Modifier.fillMaxWidth(), icon = Icons.phone) { on(PhoneEvent.BecomePhoneApp) }
     if (view.refused) {
         // Android 15 and later hold this back for apps that didn't come from a store, until the person allows it.
-        Small("Did Android say that this setting is restricted? Open the app info, tap the three dots at the top, choose “Allow restricted settings”, and then choose FreeWill Phone again.")
+        Small("Did Android say that this setting is restricted? Open the app info, tap the three dots at the top, choose “Allow restricted settings”, and then choose Gjallarhorn Phone again.")
         WordButton("Open the app info", Modifier.fillMaxWidth(), Weight.LINE) { on(PhoneEvent.ShowAppInfo) }
     }
 }
