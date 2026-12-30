@@ -25,7 +25,7 @@ Nothing, until you switch it on under the orange ring. Each ability has a switch
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only Alfodr Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
-With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and pause the ringing, answer or decline that call, and nothing else. A paused phone rings on by itself after 12 seconds.
+With *Someone calls* or *I missed a call* switched on, the app tells the launcher so at once, with the name but never the number. While someone calls a locked phone, the launcher can read who it is and pause the ringing, answer or decline that call, and nothing else. A paused phone rings on by itself after 12 seconds, and can't be paused any more 45 seconds after the first pause.
 
 ## Making it your phone app
 
