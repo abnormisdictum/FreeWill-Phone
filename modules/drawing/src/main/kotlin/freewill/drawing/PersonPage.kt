@@ -105,7 +105,7 @@ private fun About(person: Person, view: View, on: (Event) -> Unit) {
     if (person.groups.isNotEmpty()) Part("Groups") { Text(person.groups.joinToString(), style = Type.body, color = LocalPalette.current.ink) }
     val places = person.entries.mapNotNull { contacts.account(it.place)?.label }.distinct()
     TellRow(if (person.entries.size > 1) "Joined from ${person.entries.size} places" else "Kept in one place", places.joinToString(), { on(Event.Go(Page.SOURCES)) })
-    if (view.choices.abilities.isNotEmpty()) LauncherSwitch(person, view, on)
+    if (view.choices.switches.isNotEmpty()) LauncherSwitch(person, view, on)
 }
 
 @Composable

@@ -21,7 +21,9 @@ Nothing leaves your phone through it. It uses the internet for one thing only, a
 
 ## What the launcher may do
 
-Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. With the calls switches it can see missed calls, your call history as far back as you choose, and your SIM cards, and it can call, answer, hang up, decline with a text and block a number; these work once this is your phone app. It never dials codes with \* or #. The launcher asks for your yes before any change, and *What it did* lists everything it asked for.
+Nothing, until you switch it on under the orange ring. Each ability has a switch of its own, and so has each account. One person can be kept from it on their card. With the calls switches it can see missed calls, your call history as far back as you choose, and your SIM cards, and it can call, answer, hang up, decline with a text and block a number; these work once this is your phone app. It never dials codes with \* or #. One switch at the top turns all of it off and keeps your choices.
+
+Before the assistant changes something, calls or sends, this app asks you. It writes the question itself, from what it found and not from what the assistant said, and the launcher shows or speaks it. Your yes comes back with a code that works once, for five minutes, for exactly that. Before the assistant reads your contacts or calls, the app asks once per chat, every time or never, as you choose. What is switched off is answered with "Access denied". *What it did* lists every question, your answer and what came of it. When you change a switch, the app tells the launcher.
 
 The two talk from app to app on the phone, in [MCP](https://modelcontextprotocol.io)'s message format. There is no server and no open port. The app answers only Alfodr Launcher, which it knows by its signing certificate, and only while the phone is unlocked.
 
@@ -53,7 +55,8 @@ Tap *Choose Gjallarhorn Phone* under Recent or Keypad. From Android 15 on, Andro
 | `door` | Lets the launcher's messages in |
 | `security` | Checks who asks, and what they may see |
 | `mcp` | Reads and writes the messages |
-| `tools` | Says what the launcher can ask for, and words the answers |
+| `tools` | Says what the launcher can ask for, and words the questions and answers |
+| `consent` | Keeps the codes for your yes, and which chat may read |
 | `announcing` | Remembers that the launcher listens, and hands it the news |
 | `diary` | Lists what the launcher did |
 | `logbook` | Notes what the app does and what goes wrong, for you to share |

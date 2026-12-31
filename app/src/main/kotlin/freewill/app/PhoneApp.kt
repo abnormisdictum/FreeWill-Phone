@@ -9,6 +9,7 @@ import freewill.contracts.Calls
 import freewill.contracts.Choices
 import freewill.contracts.Problem
 import freewill.contracts.View
+import freewill.door.LauncherDoor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -16,11 +17,11 @@ import kotlinx.coroutines.flow.update
 class PhoneApp : Application(), Answerer, CallListener {
     val view = MutableStateFlow(View())
     val screens by lazy { Screens(this) }
-    val news = NewsDesk({ modules }) { view.value.calls }
-    val modules: Modules by lazy { Modules(this, view, news) { tool, values -> desk.run(tool, values) } }
+    val news = NewsDesk({ modules }, { LauncherDoor.open(this, it) }) { view.value.calls }
+    val modules: Modules by lazy { Modules(this, view, news) { asked -> desk.answer(asked) } }
     private val changer by lazy { Changer(modules) { numbers -> keep(modules.choices().followed(numbers)) } }
-    private val desk = LauncherDesk({ modules }, { changer }, LauncherCalls({ modules }) { view.value.calls }) { choices -> view.update { it.copy(choices = choices) } }
-    val orchestrator: Orchestrator by lazy { Orchestrator(this, modules, changer, view, screens, news).also(Orchestrator::start) }
+    private val desk = LauncherDesk({ modules }, LauncherPeople({ modules }) { changer }, LauncherCalls({ modules }) { view.value.calls }, LauncherNotes { modules }) { choices -> view.update { it.copy(choices = choices) } }
+    val orchestrator: Orchestrator by lazy { Orchestrator(modules, changer, view, screens, news).also(Orchestrator::start) }
 
     override fun onCreate() {
         super.onCreate()

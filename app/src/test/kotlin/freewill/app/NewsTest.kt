@@ -28,8 +28,8 @@ import org.robolectric.annotation.Config
 class NewsTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private var calls = Calls()
-    private val news: NewsDesk = NewsDesk({ modules }) { calls }
-    private val modules: Modules by lazy { Modules(context, MutableStateFlow(View()), news) { _, _ -> Outcome("Done.") } }
+    private val news: NewsDesk = NewsDesk({ modules }, {}) { calls }
+    private val modules: Modules by lazy { Modules(context, MutableStateFlow(View()), news) { _ -> Outcome("Done.") } }
 
     private fun ask(method: String, params: JSONObject, id: Any = "launcher-news"): JSONObject {
         params.put("_meta", JSONObject().put("io.modelcontextprotocol/protocolVersion", "2026-07-28").put("io.modelcontextprotocol/clientCapabilities", JSONObject()))
@@ -62,8 +62,8 @@ class NewsTest {
     }
 
     @Test fun `who listens is known after a restart too`() {
-        val listening = Listening("[7]", setOf(News.MISSED), true)
+        val listening = Listening("[7]", setOf(News.MISSED), true, true)
         news.listening = listening
-        assertEquals(listening, Modules(context, MutableStateFlow(View()), news) { _, _ -> Outcome("") }.line.use { it.listening })
+        assertEquals(listening, Modules(context, MutableStateFlow(View()), news) { _ -> Outcome("") }.line.use { it.listening })
     }
 }

@@ -65,22 +65,27 @@ class Telling {
         return person
     }
 
+    /** The value of a [field] as it is written on the card, which must be the [old] one. Empty if there is none. */
+    fun value(form: Form, person: Person, field: String, old: String): String = when (val kind = Toolbox.FIELDS.getValue(field)) {
+        Kind.NAME -> if (old == person.name) old else throw outdated()
+        Kind.RELATION -> if (old.equals(person.relation, ignoreCase = true)) person.relation else throw outdated()
+        else -> if (old.isEmpty()) "" else kept(form, kind, old).value
+    }
+
     /** [form] with the [old] value of a [field] made [new]. */
     fun changed(form: Form, person: Person, field: String, old: String, new: String): Form {
-        val kind = Toolbox.FIELDS.getValue(field)
-        return when (kind) {
-            Kind.NAME -> if (old == person.name) form.copy(name = new) else throw outdated()
-            Kind.RELATION -> if (old.equals(person.relation, ignoreCase = true)) form.copy(relation = new) else throw outdated()
-            else -> if (old.isEmpty()) form.copy(details = form.details + added(kind, new)) else replaced(form, kind, old, new)
+        value(form, person, field, old)
+        return when (val kind = Toolbox.FIELDS.getValue(field)) {
+            Kind.NAME -> form.copy(name = new)
+            Kind.RELATION -> form.copy(relation = new)
+            else -> form.copy(details = if (old.isEmpty()) form.details + added(kind, new) else kept(form, kind, old).let { was -> form.details.map { if (it === was) it.copy(value = new) else it } })
         }
     }
 
     private fun added(kind: Kind, value: String) = if (value.isBlank()) throw Problem("There is nothing to change.", Code.BAD_REQUEST) else Detail(kind, value, if (kind == Kind.NUMBER) "Mobile" else "Home")
 
-    private fun replaced(form: Form, kind: Kind, old: String, new: String): Form {
-        val was = form.details.find { it.kind == kind && (same(kind, it.value, old) || it.value.startsWith(old) && old.length == MOST_LETTERS) } ?: throw outdated()
-        return form.copy(details = form.details.map { if (it === was) it.copy(value = new) else it })
-    }
+    private fun kept(form: Form, kind: Kind, old: String): Detail =
+        form.details.find { it.kind == kind && (same(kind, it.value, old) || it.value.startsWith(old) && old.length == MOST_LETTERS) } ?: throw outdated()
 
     private fun outdated() = Problem("That isn't the value any more. Look them up again.", Code.CHANGED)
 

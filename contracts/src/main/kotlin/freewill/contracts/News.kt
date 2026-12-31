@@ -8,8 +8,8 @@ enum class News(val uri: String, val title: String) : Switch {
     override val ofCalls get() = true
 }
 
-/** That the launcher wants to hear [of] some news, and whether it wants to hear when others can be had. [id] is the mark it gave this, as JSON. */
-data class Listening(val id: String, val of: Set<News>, val ofChoice: Boolean)
+/** That the launcher wants to hear [of] some news, and whether it wants to hear when other news or other tools can be had. [id] is the mark it gave this, as JSON. */
+data class Listening(val id: String, val of: Set<News>, val ofChoice: Boolean, val ofTools: Boolean = false)
 
 /** Knows the news and who listens. */
 interface Newsroom {

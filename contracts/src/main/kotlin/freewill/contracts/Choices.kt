@@ -14,6 +14,9 @@ interface Switch { val ofCalls: Boolean }
 /** What the launcher may do here, each with a switch of its own. */
 enum class Ability(override val ofCalls: Boolean = false) : Switch { MISSED(true), HISTORY(true), SIMS(true), CALL(true), ANSWER(true), HANG_UP(true), BLOCK(true), FIND, ADDRESSES, NOTES, CHANGE, JOIN, THEME }
 
+/** Whether the person is asked before the launcher's assistant reads something here. */
+enum class AskToRead { EACH_TIME, ONCE_PER_CHAT, NEVER }
+
 /** Everything the person chose in settings. */
 data class Choices(
     val theme: Theme = Theme.PHONE,
@@ -31,6 +34,9 @@ data class Choices(
     val onlyInApps: Boolean = false,
     /** Where new people are kept; null until the person chose. */
     val newIn: Place? = null,
+    /** Whether the launcher may do anything here at all. While it may not, its switches keep their places. */
+    val forLauncher: Boolean = true,
+    val askToRead: AskToRead = AskToRead.ONCE_PER_CHAT,
     /** What the launcher may do. Nothing until the person says so. */
     val abilities: Set<Ability> = emptySet(),
     /** What the launcher is told as soon as it happens. */
@@ -51,8 +57,8 @@ data class Choices(
     /** Whether the debug log also has every small step. */
     val verbose: Boolean = false,
 ) {
-    /** All that is switched on for the launcher. */
-    val switches: Set<Switch> get() = abilities + news
+    /** All that is switched on for the launcher now. */
+    val switches: Set<Switch> get() = if (forLauncher) abilities + news else emptySet()
 
     fun shapeOf(person: Person) = person.entries.firstNotNullOfOrNull { shapes[it.id] } ?: shape
     fun isSecret(person: Person) = person.entries.any { it.id in secret }

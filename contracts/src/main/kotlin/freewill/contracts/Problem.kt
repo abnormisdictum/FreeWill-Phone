@@ -8,4 +8,4 @@ package freewill.contracts
 class Problem(override val message: String, val code: Code = Code.FAILED, cause: Throwable? = null) : Exception(message, cause)
 
 /** Why something wasn't done, in the words of the link with the launcher. */
-enum class Code { OFF, LOCKED, NO_ACCESS, BAD_REQUEST, NOT_FOUND, CHANGED, FAILED }
+enum class Code { OFF, DECLINED, NO_ANSWER, EXPIRED, LOCKED, NO_ACCESS, BAD_REQUEST, NOT_FOUND, CHANGED, FAILED }

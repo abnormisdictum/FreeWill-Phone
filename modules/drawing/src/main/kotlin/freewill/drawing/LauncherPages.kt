@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import freewill.contracts.Ability
+import freewill.contracts.AskToRead
 import freewill.contracts.Event
 import freewill.contracts.News
 import freewill.contracts.Page
@@ -36,6 +37,11 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
     }
     SubPage("What the launcher may do", "Back", { on(Event.Back) }, {
         Small("What is off here is never named to your agent, so it can’t ask for it. What it may read goes to the AI that you chose in the launcher.")
+        SwitchRow("Let AI use this app", "One switch for everything here", choices.forLauncher, forLauncher = true) { on(Event.Choose(choices.copy(forLauncher = it))) }
+        if (!choices.forLauncher) {
+            Text("The launcher can’t do, see or hear anything here. Your choices are kept for when you switch it on again.", style = Type.strong, color = LocalPalette.current.launcher)
+            return@SubPage
+        }
         if (view.canBePhoneApp && !view.isPhoneApp) Small("What has to do with calls works once Gjallarhorn Phone is your phone app.")
         if (view.canBePhoneApp) Part("Tell the launcher at once") {
             tell(News.RINGING, "Someone calls", "The name, so that it can ask you what to do")
@@ -47,8 +53,8 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
             ability(Ability.HISTORY, "See call history", "Every call, as far back as you choose below", false)
             ability(Ability.SIMS, "See SIM cards", "Their names, so that it calls from the right one", false)
             ability(Ability.CALL, "Make calls", "Call a person or number, or your voicemail", true)
-            ability(Ability.ANSWER, "Answer calls", "Pick up when you say so", false)
-            ability(Ability.HANG_UP, "Hang up and decline", "Also with a text such as “Can’t talk now”", false)
+            ability(Ability.ANSWER, "Answer calls", "Pick up when you say so", true)
+            ability(Ability.HANG_UP, "Hang up and decline", "Also with a text such as “Can’t talk now”", true)
             ability(Ability.BLOCK, "Block numbers", "Block and unblock", true)
             DropDown("How far back it may look", DAYS[choices.callDays] ?: "Last ${choices.callDays} days", DAYS.values.toList()) { on(Event.Choose(choices.copy(callDays = DAYS.keys.elementAt(it)))) }
         }
@@ -59,12 +65,16 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
             ability(Ability.CHANGE, "Add and change people", "Says what was there before", true)
             ability(Ability.JOIN, "Join and delete people", "You can undo it for 30 days", true)
         }
+        Part("Before it reads") {
+            DropDown("Ask me before the assistant reads", ASKING.getValue(choices.askToRead), ASKING.values.toList()) { on(Event.Choose(choices.copy(askToRead = ASKING.keys.elementAt(it)))) }
+            Small("Before it changes something, calls or sends, you are always asked.")
+        }
         Part("Theme") { ability(Ability.THEME, "Change the theme", "So that all your apps can match the launcher", false) }
     }, {
         Part("Accounts it may look in") {
             view.contacts?.accounts.orEmpty().filter { it.own }.forEach { account -> SwitchRow(account.label, account.by, account.place in choices.launcherIn, forLauncher = true) { on(Event.Choose(choices.copy(launcherIn = if (it) choices.launcherIn + account.place else choices.launcherIn - account.place))) } }
         }
-        if (choices.launcherIn.isEmpty() && (choices.news.isNotEmpty() || choices.abilities.any { it in OF_PEOPLE })) Text("Switch on an account too. Until then the launcher knows nobody’s name.", style = Type.strong, color = LocalPalette.current.launcher)
+        if (choices.forLauncher && choices.launcherIn.isEmpty() && (choices.news.isNotEmpty() || choices.abilities.any { it in OF_PEOPLE })) Text("Switch on an account too. Until then the launcher knows nobody’s name.", style = Type.strong, color = LocalPalette.current.launcher)
         Small("Only while your phone is unlocked, except to hear who calls and to answer or decline that call. And only Alfodr Launcher. To keep one person from it, use the switch on their card. The launcher’s own “Read contacts” sees everyone, so switch that off too.")
         WordButton("What it did", Modifier.fillMaxWidth(), Weight.LINE) { on(Event.Go(Page.DEEDS)) }
     }, { Icon(Icons.wave, null, Modifier.size(40.dp), tint = LocalPalette.current.launcher) })
@@ -72,6 +82,8 @@ internal fun LauncherPage(view: View, on: (Event) -> Unit) {
 
 /** How far back the launcher may look in the calls. */
 private val DAYS = mapOf(1 to "Last 24 hours", 7 to "Last 7 days", 30 to "Last 30 days", 90 to "Last 90 days", 365 to "Last year")
+
+private val ASKING = mapOf(AskToRead.EACH_TIME to "Every time", AskToRead.ONCE_PER_CHAT to "Once per chat", AskToRead.NEVER to "Never")
 
 /** What needs an account to look for people in. */
 private val OF_PEOPLE = Ability.entries.filter { !it.ofCalls && it != Ability.THEME } + Ability.CALL

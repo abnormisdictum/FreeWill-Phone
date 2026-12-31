@@ -19,19 +19,19 @@ class ToolsTest {
     private val toolbox = Toolbox()
 
     @Test fun `names only what is switched on`() {
-        assertEquals(emptyList<Tool>(), toolbox.on(emptySet()))
-        assertEquals(listOf("find_contact", "find_doubles"), toolbox.on(setOf(Ability.FIND)).map { it.name })
-        assertEquals(18, toolbox.on(Ability.entries.toSet()).size)
-        assertEquals(setOf("missed_calls", "recent_calls", "list_sims", "find_contact", "find_doubles", "upcoming_birthdays"), toolbox.on(Ability.entries.toSet()).filter { it.looks }.map { it.name }.toSet())
+        assertEquals(emptyList<Tool>(), toolbox.on(emptySet(), 30))
+        assertEquals(listOf("find_contact", "find_doubles"), toolbox.on(setOf(Ability.FIND), 30).map { it.name })
+        assertEquals(18, toolbox.on(Ability.entries.toSet(), 30).size)
+        assertEquals(setOf("missed_calls", "recent_calls", "list_sims", "find_contact", "find_doubles", "upcoming_birthdays"), toolbox.on(Ability.entries.toSet(), 30).filter { it.looks }.map { it.name }.toSet())
     }
 
     @Test fun `what may not be seen can't be changed either`() {
-        fun fields(vararg abilities: Ability) = toolbox.find("change_contact", abilities.toSet())!!.needs.first { it.name == "field" }.oneOf
+        fun fields(vararg abilities: Ability) = toolbox.find("change_contact", abilities.toSet(), 30)!!.needs.first { it.name == "field" }.oneOf
         assertFalse("address" in fields(Ability.CHANGE) || "note" in fields(Ability.CHANGE))
         assertTrue("address" in fields(Ability.CHANGE, Ability.ADDRESSES))
     }
 
-    @Test fun `every tool is short, and an id always comes with its name`() = toolbox.on(Ability.entries.toSet()).forEach { tool ->
+    @Test fun `every tool is short, and an id always comes with its name`() = toolbox.on(Ability.entries.toSet(), 30).forEach { tool ->
         assertTrue(tool.name, tool.about.split(' ').size < 12)
         tool.needs.filter { it.name.endsWith("_id") }.forEach { id -> assertTrue(tool.name, tool.needs.any { it.name == id.name.removeSuffix("_id") || id.name == "undo_id" && it.name == "what" }) }
     }
@@ -53,6 +53,11 @@ class ToolsTest {
         assertThrows(Problem::class.java) { telling.birthdays(-1, listOf(sam), LocalDate.of(2026, 12, 27)) }
     }
 
+    @Test fun `says how far back the launcher may look`() {
+        fun about(days: Int) = toolbox.find("recent_calls", emptySet(), days)!!.about
+        assertTrue("last 7 days" in about(7) && "last 24 hours" in about(1))
+    }
+
     @Test fun `an id counts only with the right name`() {
         assertEquals(sam, telling.person("7", "Sam Frostberg", contacts))
         assertEquals(Code.CHANGED, assertThrows(Problem::class.java) { telling.person("7", "Ada", contacts) }.code)
@@ -62,6 +67,8 @@ class ToolsTest {
     @Test fun `changes a value only if the old one is right`() {
         val form = Form(7, "Sam Frostberg", sam.details.take(1), "Brother")
         assertEquals("1", telling.changed(form, sam, "number", "07700900112", "1").details.single().value)
+        assertEquals("+44 7700 900112", telling.value(form, sam, "number", "07700900112"))
+        assertEquals("" to "Brother", telling.value(form, sam, "email", "") to telling.value(form, sam, "relation", "brother"))
         assertEquals(2, telling.changed(form, sam, "number", "", "1").details.size)
         assertEquals("Boss", telling.changed(form, sam, "relation", "brother", "Boss").relation)
         assertEquals(Code.CHANGED, assertThrows(Problem::class.java) { telling.changed(form, sam, "number", "999", "1") }.code)

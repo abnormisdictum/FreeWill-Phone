@@ -65,7 +65,7 @@ class CallToolsTest {
     }
 
     @Test fun `what does something is never marked as only looking`() {
-        val looks = Toolbox().on(Ability.entries.filter { it.ofCalls }.toSet()).filter { it.looks }.map { it.name }
+        val looks = Toolbox().on(Ability.entries.filter { it.ofCalls }.toSet(), 30).filter { it.looks }.map { it.name }
         assertEquals(listOf("missed_calls", "recent_calls", "list_sims"), looks)
     }
 
@@ -85,7 +85,7 @@ class CallToolsTest {
     }
 
     @Test fun `a SIM can only be named where SIMs may be seen`() {
-        fun names(vararg abilities: Ability) = Toolbox().find("call", abilities.toSet())!!.needs.map { it.name }
+        fun names(vararg abilities: Ability) = Toolbox().find("call", abilities.toSet(), 30)!!.needs.map { it.name }
         assertEquals(listOf("person", "speaker"), names(Ability.CALL))
         assertEquals(listOf("person", "sim", "speaker"), names(Ability.CALL, Ability.SIMS))
     }
