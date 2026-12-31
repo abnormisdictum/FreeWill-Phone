@@ -24,6 +24,8 @@ class SettingsHandler(context: Context) {
         hidden = lines("hidden").map(::place).toSet(),
         onlyInApps = store.getBoolean("onlyInApps", false),
         newIn = store.getString("newIn", null)?.let(::place),
+        forLauncher = store.getBoolean("forLauncher", true),
+        askToRead = one("askToRead", Choices().askToRead),
         abilities = lines("abilities").mapNotNull { name -> Ability.entries.find { it.name == name } }.toSet(),
         news = lines("news").mapNotNull { name -> News.entries.find { it.name == name } }.toSet(),
         callDays = store.getInt("callDays", Choices().callDays),
@@ -48,6 +50,8 @@ class SettingsHandler(context: Context) {
         putStringSet("hidden", choices.hidden.map(::text).toSet())
         putBoolean("onlyInApps", choices.onlyInApps)
         putString("newIn", choices.newIn?.let(::text))
+        putBoolean("forLauncher", choices.forLauncher)
+        putString("askToRead", choices.askToRead.name)
         putStringSet("abilities", choices.abilities.map { it.name }.toSet())
         putStringSet("news", choices.news.map { it.name }.toSet())
         putInt("callDays", choices.callDays)

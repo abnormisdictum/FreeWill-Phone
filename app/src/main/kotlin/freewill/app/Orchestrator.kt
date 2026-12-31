@@ -1,6 +1,5 @@
 package freewill.app
 
-import android.content.Context
 import freewill.contracts.Choices
 import freewill.contracts.Contacts
 import freewill.contracts.Event
@@ -16,7 +15,6 @@ import freewill.contracts.Place
 import freewill.contracts.Problem
 import freewill.contracts.View
 import freewill.contracts.WhichNumber
-import freewill.door.LauncherDoor
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +30,7 @@ import kotlinx.coroutines.launch
  * The main app: it starts the modules, passes what the person does to the one that handles it, and shows
  * what goes wrong. It does nothing itself. Everything here runs one after the other, off the screen's thread.
  */
-class Orchestrator(private val context: Context, private val modules: Modules, private val changer: Changer, private val view: MutableStateFlow<View>, private val screens: Screens, private val news: NewsDesk) {
+class Orchestrator(private val modules: Modules, private val changer: Changer, private val view: MutableStateFlow<View>, private val screens: Screens, private val news: NewsDesk) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
     private val pictures = PictureKeeper(modules, view, screens)
     private val phone = PhoneDesk(modules, view, screens, ::callsChanged)
@@ -53,7 +51,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     fun start() {
         // Before anything is drawn, so that nothing the person chooses meanwhile is lost.
         guarded { view.update { it.copy(choices = modules.choices()) } }
-        run { openDoor(view.value.choices) }
+        news.settled()
         run { modules.links.use { links -> view.update { it.copy(canText = links.canText, davx5 = links.hasDavx5) } } }
         run { modules.photos.use { it.tidy() } }
     }
@@ -61,6 +59,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     /** The app came to the front. Android may have been told something else about it meanwhile. */
     fun shown() {
         run { phone.look() }
+        news.settled()
         run(::seeContacts)
         run { view.value.run { modules.detail("Opened. Phone app: $isPhoneApp, contacts allowed: $allowed, SIMs: ${sims.size}, launcher may: ${choices.abilities.joinToString()}") } }
     }
@@ -119,7 +118,7 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     private fun inTurn(event: Event) = run {
         modules.detail(if (event is Event.Go) "Go to ${event.page}" else "Do ${event.javaClass.simpleName}")
         when (event) {
-            is PhoneEvent -> { phone.on(event); if (event == PhoneEvent.BecomePhoneApp) { seeContacts(); look() } }
+            is PhoneEvent -> { phone.on(event); if (event == PhoneEvent.BecomePhoneApp) { seeContacts(); look(); news.settled() } }
             is Event.Go -> go(event.page)
             Event.Back -> back()
             Event.Allow -> { screens.allowContacts(); seeContacts() }
@@ -241,15 +240,10 @@ class Orchestrator(private val context: Context, private val modules: Modules, p
     }
 
     private fun choose(choices: Choices) {
-        val before = modules.choices()
         modules.settings.use { it.write(choices) }
         view.update { it.copy(choices = choices) }
-        openDoor(choices)
-        news.chosen(before, choices)
+        news.settled()
     }
-
-    /** The door for the launcher is open while it may do or hear anything at all. */
-    private fun openDoor(choices: Choices) = LauncherDoor.open(context, choices.abilities.isNotEmpty() || choices.news.isNotEmpty())
 
     // Calling and texting.
 

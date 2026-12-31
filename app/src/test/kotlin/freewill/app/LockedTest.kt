@@ -14,12 +14,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** What the launcher may do while the phone is locked. */
+/** What the launcher may do while the phone is locked, and without a question from this app. */
 class LockedTest {
     private val calls = LauncherCalls({ error("No module is needed to decide this.") }) { Calls(listOf(Call("1", "070", Stage.RINGING), Call("2", "071", Stage.TALKING))) }
-    private val tools: List<Tool> = Toolbox().on(Ability.entries.toSet() + News.entries)
+    private val tools: List<Tool> = Toolbox().on(Ability.entries.toSet() + News.entries, 30)
 
-    private fun works(values: Map<String, String>) = tools.filter { calls.worksLocked(it, values) }.map { it.name }.toSet()
+    private fun works(values: Map<String, String>) = tools.filter { calls.isForRinging(it, values) }.map { it.name }.toSet()
 
     @Test fun `only pausing, answering and declining the call that rings`() = assertEquals(setOf("pause_ringing", "answer_call", "decline_call"), works(mapOf(CALL_ID to "1", "message" to "")))
 
@@ -30,6 +30,6 @@ class LockedTest {
     }
 
     @Test fun `another call than the one that rings is left alone`() = listOf("pause_ringing", "answer_call", "decline_call").forEach { name ->
-        listOf("2", "3").forEach { mark -> assertEquals(Code.CHANGED, assertThrows(Problem::class.java) { calls.work(tools.first { it.name == name }, mapOf(CALL_ID to mark, "message" to "", "speaker" to "")) }.code) }
+        listOf("2", "3").forEach { mark -> assertEquals(Code.CHANGED, assertThrows(Problem::class.java) { calls.plan(tools.first { it.name == name }, mapOf(CALL_ID to mark, "message" to "", "speaker" to ""), true) }.code) }
     }
 }

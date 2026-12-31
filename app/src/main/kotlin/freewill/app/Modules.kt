@@ -11,12 +11,14 @@ import freewill.calls.Telephone
 import freewill.calls.Voicemail
 import freewill.log.CallLogBook
 import freewill.logbook.Logbook
+import freewill.consent.Codes
+import freewill.consent.Readers
 import freewill.contacts.PhoneContacts
+import freewill.contracts.Asked
 import freewill.contracts.Newsroom
-import freewill.contracts.Outcome
 import freewill.contracts.Problem
+import freewill.contracts.Reply
 import freewill.contracts.Switch
-import freewill.contracts.Tool
 import freewill.contracts.View
 import freewill.diary.Diary
 import freewill.editing.Editing
@@ -29,6 +31,7 @@ import freewill.ringing.PhoneBell
 import freewill.ringing.Ringing
 import freewill.security.Security
 import freewill.settings.SettingsHandler
+import freewill.tools.Asking
 import freewill.tools.CallPicking
 import freewill.tools.CallTelling
 import freewill.tools.Dialling
@@ -44,7 +47,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Every module, each in its own [Slot]. This is the only place that knows how they are made and what each is handed. */
-class Modules(context: Context, private val view: MutableStateFlow<View>, news: Newsroom, run: (Tool, Map<String, String>) -> Outcome) {
+class Modules(context: Context, private val view: MutableStateFlow<View>, news: Newsroom, run: (Asked) -> Reply) {
     private val slots = mutableListOf<Slot<*>>()
 
     val contacts = slot("Contacts") { PhoneContacts(context) }
@@ -62,6 +65,9 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
     val diary = slot("What the launcher did") { Diary(File(context.filesDir, "deeds.txt")) }
     val security = slot("Security") { Security(context) }
     val toolbox = slot("Tools") { Toolbox() }
+    val asking = slot("Questions") { Asking() }
+    val codes = slot("Codes for a yes") { Codes() }
+    val readers = slot("Who may read") { Readers() }
     val telling = slot("Answers") { Telling() }
     val callTelling = slot("Answers about calls") { CallTelling() }
     val callPicking = slot("Picking calls") { CallPicking() }
@@ -73,7 +79,7 @@ class Modules(context: Context, private val view: MutableStateFlow<View>, news: 
     val installer = slot("Installer") { Installer(context) }
     val newsTelling = slot("Words for the news") { NewsTelling() }
     val line = slot("Telling the launcher") { LauncherLine(context) }
-    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, abilities()) } }, { toolbox.use { it.on(abilities()) } }, news, ::note, run) }
+    val mcp = slot("Launcher messages") { Mcp(BuildConfig.VERSION_NAME, { name -> toolbox.use { it.find(name, abilities(), choices().callDays) } }, { toolbox.use { it.on(abilities(), choices().callDays) } }, news, ::note, run) }
     val logbook: Slot<Logbook> = slot("Debug log") { Logbook(context) { choices().verbose } }
 
     fun tryAgain(name: String) = slots.first { it.name == name }.tryAgain()

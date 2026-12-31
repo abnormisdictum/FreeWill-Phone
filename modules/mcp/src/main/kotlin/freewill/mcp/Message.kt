@@ -1,5 +1,7 @@
 package freewill.mcp
 
+import freewill.contracts.Consent
+import freewill.contracts.Said
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -13,6 +15,7 @@ internal class Broken(val code: Int, message: String, val data: JSONObject? = nu
         const val UNKNOWN_REQUEST = -32601
         const val BAD_PARAMS = -32602
         const val FAULT = -32603
+        const val CANT_ASK = -32021
         const val OTHER_VERSION = -32022
     }
 }
@@ -39,7 +42,20 @@ internal class Message(whole: JSONObject) {
     /** The name of the tool that is called. */
     val tool: String get() = params.optString("name")
 
-    /** Marks one yes of the person, so that a repeated message does nothing twice. */
+    /** Whether the launcher can pass a question on to the person. An empty elicitation means a form too. */
+    val canAsk: Boolean get() = about.optJSONObject("io.modelcontextprotocol/clientCapabilities")?.optJSONObject("elicitation")?.let { it.length() == 0 || it.has("form") } == true
+
+    /** What the person answered to an earlier question, or null when this isn't about one. */
+    val answered: Consent.Answered? get() {
+        val answers = params.optJSONObject("inputResponses") ?: return null
+        val code = answers.keys().asSequence().singleOrNull() ?: throw Broken(Broken.BAD_PARAMS, "There must be one answer in inputResponses.")
+        return Consent.Answered(code, when (answers.optJSONObject(code)?.optString("action")) { "accept" -> Said.YES; "decline" -> Said.NO; else -> Said.NOTHING })
+    }
+
+    /** The mark of the chat that the call comes from. */
+    val chat: String get() = about.optString("io.github.abnormisdictum/chat")
+
+    /** Marks one yes of the person that the launcher asked for itself, so that a repeated message does nothing twice. */
     val once: String get() = about.optString("io.github.abnormisdictum/requestId")
 
     /** The values for the tool. */
